@@ -155,6 +155,31 @@ const FIELD_CASE_MODES = Object.freeze({
     checkedBy: DISPLAY_CASE.proper,
     approvedBy: DISPLAY_CASE.proper
 });
+const SAVE_REQUIRED_FIELD_GROUPS = Object.freeze([
+    { label: "Perusahaan", keys: ["companyName"] },
+    { label: "Tanggal Pengajuan", keys: ["docDate"] },
+    { label: "Departemen", keys: ["department"] },
+    { label: "Tujuan", keys: ["destination"] },
+    { label: "Keperluan", keys: ["purpose"] },
+    { label: "Pengajuan", keys: ["submissionStartDate", "submissionEndDate"] },
+    { label: "Nama Installer", keys: ["installerName"] },
+    { label: "Nama Sales", keys: ["salesName"] },
+    { label: "Prepared By", keys: ["preparedBy"] },
+    { label: "Checked By", keys: ["checkedBy"] },
+    { label: "Approved By", keys: ["approvedBy"] }
+]);
+const SUBMISSION_DATE_RANGES = Object.freeze([
+    {
+        label: "Pengajuan",
+        startKey: "submissionStartDate",
+        endKey: "submissionEndDate"
+    },
+    {
+        label: "Pengajuan Realisasi",
+        startKey: "realisasiSubmissionStartDate",
+        endKey: "realisasiSubmissionEndDate"
+    }
+]);
 
 function clone(obj) {
     return JSON.parse(JSON.stringify(obj));
@@ -362,6 +387,24 @@ function syncSubmissionPeriodDisplay() {
         state.realisasiSubmissionStartDate,
         state.realisasiSubmissionEndDate
     );
+    syncSubmissionDateConstraints();
+}
+
+function setDateFieldConstraint(key, attribute, value) {
+    document.querySelectorAll(`.sync-field[data-key="${key}"]`).forEach(el => {
+        if (value) {
+            el.setAttribute(attribute, value);
+        } else {
+            el.removeAttribute(attribute);
+        }
+    });
+}
+
+function syncSubmissionDateConstraints() {
+    SUBMISSION_DATE_RANGES.forEach(({ startKey, endKey }) => {
+        setDateFieldConstraint(startKey, "max", state[endKey]);
+        setDateFieldConstraint(endKey, "min", state[startKey]);
+    });
 }
 
 function getComparableCostRow(row = {}) {
@@ -998,6 +1041,129 @@ function writeDraftEntries(drafts) {
             message: "Draft tidak bisa disimpan. Ukuran data terlalu besar atau penyimpanan browser sedang penuh."
         };
     }
+}
+
+function isFilledValue(value) {
+    return String(value ?? "").trim() !== "";
+}
+
+function getSaveFieldElements(key) {
+    return Array.from(document.querySelectorAll(`.sync-field[data-key="${key}"]`));
+}
+
+function clearSaveValidationForKey(key) {
+    getSaveFieldElements(key).forEach(el => {
+        el.classList.remove("is-invalid");
+        el.removeAttribute("aria-invalid");
+        if (typeof el.setCustomValidity === "function") {
+            el.setCustomValidity("");
+        }
+    });
+}
+
+function clearRelatedSaveValidationForKey(key) {
+    clearSaveValidationForKey(key);
+
+    SUBMISSION_DATE_RANGES.forEach(({ startKey, endKey }) => {
+        if (key !== startKey && key !== endKey) return;
+        clearSaveValidationForKey(startKey);
+        clearSaveValidationForKey(endKey);
+    });
+}
+
+function clearSaveValidationState() {
+    const keys = new Set([
+        ...SAVE_REQUIRED_FIELD_GROUPS.flatMap(group => group.keys),
+        ...SUBMISSION_DATE_RANGES.flatMap(range => [range.startKey, range.endKey])
+    ]);
+
+    keys.forEach(clearSaveValidationForKey);
+}
+
+function markSaveValidationKeys(keys, message) {
+    keys.forEach(key => {
+        getSaveFieldElements(key).forEach(el => {
+            el.classList.add("is-invalid");
+            el.setAttribute("aria-invalid", "true");
+            if (typeof el.setCustomValidity === "function") {
+                el.setCustomValidity(message);
+            }
+        });
+    });
+}
+
+function focusSaveValidationField(key) {
+    const field = getSaveFieldElements(key)[0];
+    if (!field) return;
+
+    const pane = field.closest(".tab-pane");
+    if (pane && !pane.classList.contains("active")) {
+        const tab = document.querySelector(`.step-btn[data-pane-target="#${pane.id}"]`);
+        if (tab) {
+            activateDocTab(tab.id);
+        }
+    }
+
+    requestAnimationFrame(() => {
+        field.scrollIntoView({ behavior: "smooth", block: "center" });
+        field.focus({ preventScroll: true });
+    });
+}
+
+function findInvalidSubmissionDateRange() {
+    return SUBMISSION_DATE_RANGES.find(({ startKey, endKey }) => {
+        const start = state[startKey];
+        const end = state[endKey];
+        return start && end && start > end;
+    });
+}
+
+function validateStateBeforeSave() {
+    const missingGroups = SAVE_REQUIRED_FIELD_GROUPS.filter(group => (
+        group.keys.some(key => !isFilledValue(state[key]))
+    ));
+
+    if (missingGroups.length) {
+        const invalidKeys = missingGroups.flatMap(group => (
+            group.keys.filter(key => !isFilledValue(state[key]))
+        ));
+        return {
+            ok: false,
+            invalidKeys,
+            focusKey: invalidKeys[0],
+            message: `Lengkapi field wajib sebelum Save: ${missingGroups.map(group => group.label).join(", ")}.`
+        };
+    }
+
+    const invalidRange = findInvalidSubmissionDateRange();
+    if (invalidRange) {
+        return {
+            ok: false,
+            invalidKeys: [invalidRange.startKey, invalidRange.endKey],
+            focusKey: invalidRange.endKey,
+            message: `${invalidRange.label} tidak valid. Tanggal akhir tidak boleh lebih awal dari tanggal mulai.`
+        };
+    }
+
+    return { ok: true };
+}
+
+function handleSaveDraftAction() {
+    clearSaveValidationState();
+
+    const validation = validateStateBeforeSave();
+    if (!validation.ok) {
+        markSaveValidationKeys(validation.invalidKeys, validation.message);
+        showToast(validation.message, {
+            type: "warning",
+            duration: 5200
+        });
+        focusSaveValidationField(validation.focusKey);
+        return;
+    }
+
+    const result = saveDraftToCollection();
+    showToast(result.message, { type: result.ok ? "success" : "error" });
 }
 
 function saveDraftToCollection() {
@@ -1670,6 +1836,7 @@ function bindStaticFields() {
             const normalizedValue = normalizeStateFieldValue(key, el.value);
             setControlValuePreservingSelection(el, normalizedValue);
             state[key] = normalizedValue;
+            clearRelatedSaveValidationForKey(key);
             syncRealisasiDateDefault(key);
             syncRealisasiInfoDefault(key);
             syncProjectDurationDisplay();
@@ -2889,10 +3056,7 @@ function bindTopActions() {
     document.getElementById("toggleCostRowsBtn").addEventListener("click", () => toggleCostEditorCollapse("ump"));
     document.getElementById("toggleRealisasiCostRowsBtn").addEventListener("click", () => toggleCostEditorCollapse("realisasi"));
 
-    document.getElementById("saveDraftBtn").addEventListener("click", () => {
-        const result = saveDraftToCollection();
-        showToast(result.message, { type: result.ok ? "success" : "error" });
-    });
+    document.getElementById("saveDraftBtn").addEventListener("click", handleSaveDraftAction);
 
     document.getElementById("loadDraftBtn").addEventListener("click", () => {
         openDraftModal();
@@ -3054,10 +3218,7 @@ function bindMobileAppActions() {
 
     previewBackButton?.addEventListener("click", () => setMobilePreviewMode(false));
 
-    saveButton?.addEventListener("click", () => {
-        const result = saveDraftToCollection();
-        showToast(result.message, { type: result.ok ? "success" : "error" });
-    });
+    saveButton?.addEventListener("click", handleSaveDraftAction);
 
     loadButton?.addEventListener("click", openDraftModal);
 
