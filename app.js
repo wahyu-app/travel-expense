@@ -1132,7 +1132,7 @@ function validateStateBeforeSave() {
             ok: false,
             invalidKeys,
             focusKey: invalidKeys[0],
-            message: `Lengkapi field ${firstMissingGroup.label} sebelum Save.`
+            message: `Lengkapi kolom ${firstMissingGroup.label} sebelum Save.`
         };
     }
 
