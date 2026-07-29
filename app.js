@@ -180,6 +180,35 @@ const SUBMISSION_DATE_RANGES = Object.freeze([
         endKey: "realisasiSubmissionEndDate"
     }
 ]);
+// Add new update items here; matching dates are grouped automatically.
+const WHATS_NEW_FEATURES = Object.freeze([
+    {
+        date: "2026-07-29",
+        icon: "bi-search",
+        copy: "Saved documents can now be searched directly from the Load Document menu."
+    },
+    {
+        date: "2026-06-30",
+        icon: "bi-table",
+        copy: "Cost tables now have a cleaner header and total row in the preview and PDF."
+    },
+    {
+        date: "2026-06-30",
+        icon: "bi-image",
+        copy: "Company logos can now be uploaded and shown in the preview and PDF."
+    },
+    {
+        date: "2026-06-22",
+        icon: "bi-type",
+        copy: "Input text now applies auto proper-case formatting directly in the form."
+    },
+    {
+        date: "2026-06-20",
+        icon: "bi-arrow-down-up",
+        badge: "DESKTOP ONLY",
+        copy: "Expense rows now include move controls so items can be reordered more easily."
+    }
+]);
 
 function clone(obj) {
     return JSON.parse(JSON.stringify(obj));
@@ -1412,9 +1441,103 @@ const whatsNewModalState = {
     lastFocused: null
 };
 
+function getWhatsNewDateParts(dateString) {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateString ?? ""));
+    if (!match) return null;
+
+    const [, year, month, day] = match;
+    return {
+        year: Number(year),
+        month: Number(month),
+        day: Number(day)
+    };
+}
+
+function getWhatsNewDateValue(dateString) {
+    const parts = getWhatsNewDateParts(dateString);
+    if (!parts) return 0;
+    return Date.UTC(parts.year, parts.month - 1, parts.day);
+}
+
+function formatWhatsNewDateLabel(dateString) {
+    const parts = getWhatsNewDateParts(dateString);
+    if (!parts) return String(dateString ?? "");
+
+    const date = new Date(Date.UTC(parts.year, parts.month - 1, parts.day));
+    const month = new Intl.DateTimeFormat("en-US", {
+        month: "long",
+        timeZone: "UTC"
+    }).format(date);
+
+    return `${parts.day} ${month} ${parts.year}`;
+}
+
+function getSortedWhatsNewFeatures() {
+    return WHATS_NEW_FEATURES
+        .map((feature, index) => ({ ...feature, index }))
+        .sort((a, b) => {
+            const dateDiff = getWhatsNewDateValue(b.date) - getWhatsNewDateValue(a.date);
+            return dateDiff || a.index - b.index;
+        });
+}
+
+function createWhatsNewDateLabel(dateString) {
+    const label = document.createElement("div");
+    label.className = "whats-new-date-label";
+    label.textContent = formatWhatsNewDateLabel(dateString);
+    return label;
+}
+
+function createWhatsNewFeatureElement(feature) {
+    const item = document.createElement("div");
+    item.className = "whats-new-feature";
+
+    if (feature.badge) {
+        const badge = document.createElement("span");
+        badge.className = "whats-new-feature-platform-badge";
+        badge.textContent = feature.badge;
+        item.appendChild(badge);
+    }
+
+    const iconWrap = document.createElement("span");
+    iconWrap.className = "whats-new-feature-no";
+    iconWrap.setAttribute("aria-hidden", "true");
+
+    const icon = document.createElement("i");
+    icon.className = `bi ${feature.icon || "bi-stars"}`;
+    iconWrap.appendChild(icon);
+
+    const copy = document.createElement("div");
+    copy.className = "whats-new-feature-copy";
+    copy.textContent = feature.copy;
+
+    item.append(iconWrap, copy);
+    return item;
+}
+
+function renderWhatsNewFeatures() {
+    const list = document.getElementById("whatsNewFeatureList");
+    if (!list) return;
+
+    const elements = [];
+    let currentDate = "";
+
+    getSortedWhatsNewFeatures().forEach(feature => {
+        if (feature.date !== currentDate) {
+            elements.push(createWhatsNewDateLabel(feature.date));
+            currentDate = feature.date;
+        }
+
+        elements.push(createWhatsNewFeatureElement(feature));
+    });
+
+    list.replaceChildren(...elements);
+}
+
 function openWhatsNewModal() {
     const modal = document.getElementById("whatsNewModal");
     if (!modal) return;
+    renderWhatsNewFeatures();
     whatsNewModalState.lastFocused = document.activeElement;
     modal.hidden = false;
     document.body.classList.add("whats-new-modal-open");
