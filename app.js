@@ -185,21 +185,25 @@ const WHATS_NEW_FEATURES = Object.freeze([
     {
         date: "2026-07-29",
         icon: "bi-search",
+        badge: "",
         copy: "Saved documents can now be searched directly from the Load Document menu."
     },
     {
         date: "2026-06-30",
         icon: "bi-table",
+        badge: "",
         copy: "Cost tables now have a cleaner header and total row in the preview and PDF."
     },
     {
         date: "2026-06-30",
         icon: "bi-image",
+        badge: "",
         copy: "Company logos can now be uploaded and shown in the preview and PDF."
     },
     {
-        date: "2026-06-22",
+        date: "2026-06-20",
         icon: "bi-type",
+        badge: "",
         copy: "Input text now applies auto proper-case formatting directly in the form."
     },
     {
