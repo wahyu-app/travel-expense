@@ -402,8 +402,8 @@ function setDateFieldConstraint(key, attribute, value) {
 
 function syncSubmissionDateConstraints() {
     SUBMISSION_DATE_RANGES.forEach(({ startKey, endKey }) => {
-        setDateFieldConstraint(startKey, "max", state[endKey]);
-        setDateFieldConstraint(endKey, "min", state[startKey]);
+        setDateFieldConstraint(startKey, "max", "");
+        setDateFieldConstraint(endKey, "min", "");
     });
 }
 
@@ -1831,9 +1831,7 @@ function syncRealisasiInfoDefault(changedKey) {
 }
 
 function shouldDeferDateInputSync(el, event) {
-    if (event?.type !== "input" || el?.type !== "date") return false;
-
-    return Boolean(el.validity?.badInput) || (el.value === "" && document.activeElement === el);
+    return event?.type === "input" && el?.type === "date";
 }
 
 function bindStaticFields() {
