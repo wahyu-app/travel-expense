@@ -209,7 +209,7 @@ const WHATS_NEW_FEATURES = Object.freeze([
     {
         date: "2026-06-20",
         icon: "bi-arrow-down-up",
-        badge: "DESKTOP ONLY",
+        badge: "",
         copy: "Expense rows now include move controls so items can be reordered more easily."
     }
 ]);
