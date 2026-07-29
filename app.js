@@ -1830,9 +1830,17 @@ function syncRealisasiInfoDefault(changedKey) {
     updateSyncFieldValue(basePair.realisasiKey, state[basePair.realisasiKey]);
 }
 
+function shouldDeferDateInputSync(el, event) {
+    if (event?.type !== "input" || el?.type !== "date") return false;
+
+    return Boolean(el.validity?.badInput) || (el.value === "" && document.activeElement === el);
+}
+
 function bindStaticFields() {
     document.querySelectorAll(".sync-field").forEach(el => {
-        const handleSync = () => {
+        const handleSync = event => {
+            if (shouldDeferDateInputSync(el, event)) return;
+
             const key = el.dataset.key;
             const normalizedValue = normalizeStateFieldValue(key, el.value);
             setControlValuePreservingSelection(el, normalizedValue);
