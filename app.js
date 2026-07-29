@@ -1131,7 +1131,7 @@ function validateStateBeforeSave() {
             ok: false,
             invalidKeys,
             focusKey: invalidKeys[0],
-            message: `Lengkapi field wajib sebelum Save: ${missingGroups.map(group => group.label).join(", ")}.`
+            message: "Lengkapi semua field wajib sebelum Save."
         };
     }
 
