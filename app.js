@@ -1142,7 +1142,7 @@ function validateStateBeforeSave() {
             ok: false,
             invalidKeys: [invalidRange.startKey, invalidRange.endKey],
             focusKey: invalidRange.endKey,
-            message: `${invalidRange.label} perlu diperbaiki. Tanggal akhir tidak boleh lebih awal dari tanggal mulai.`
+            message: `Tanggal akhir tidak boleh lebih awal dari tanggal mulai.`
         };
     }
 
