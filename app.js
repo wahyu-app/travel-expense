@@ -963,7 +963,8 @@ function getDraftTitleParts(draftState = state) {
         draftState.docDate ? formatDateIndo(draftState.docDate) : "",
         formatDisplayText(draftState.destination, DISPLAY_CASE.proper),
         formatDisplayText(draftState.purpose, DISPLAY_CASE.proper),
-        formatDraftPoLabel(draftState.poNumber)
+        formatDraftPoLabel(draftState.poNumber),
+        formatDisplayText(draftState.installerName, DISPLAY_CASE.proper)
     ].map(value => String(value ?? "").trim()).filter(Boolean);
 }
 
