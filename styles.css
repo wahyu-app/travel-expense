@@ -1614,6 +1614,15 @@ html[data-theme="light"] input[type="date"].form-control::-webkit-calendar-picke
     padding: 12px 18px 8px;
 }
 
+.whats-new-date-label {
+    margin: 2px 2px -2px;
+    color: var(--muted);
+    font-size: .68rem;
+    font-weight: 800;
+    letter-spacing: .06em;
+    line-height: 1.2;
+}
+
 .whats-new-feature {
     position: relative;
     display: grid;
