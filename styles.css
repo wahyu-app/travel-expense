@@ -1454,6 +1454,36 @@ html[data-theme="light"] input[type="date"].form-control::-webkit-calendar-picke
     margin-top: 2px;
 }
 
+.draft-search {
+    position: relative;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--line-soft);
+    background: var(--panel);
+}
+
+.draft-search i {
+    position: absolute;
+    left: 27px;
+    top: 50%;
+    color: var(--muted);
+    font-size: .9rem;
+    transform: translateY(-50%);
+    pointer-events: none;
+}
+
+.draft-search .form-control {
+    height: 38px;
+    padding-left: 38px;
+    border-color: var(--line-soft);
+    background: var(--panel-2);
+    color: var(--txt);
+    font-size: var(--fs-ui-sm);
+}
+
+.draft-search .form-control::placeholder {
+    color: var(--muted);
+}
+
 .about-modal-head {
     display: flex;
     align-items: center;

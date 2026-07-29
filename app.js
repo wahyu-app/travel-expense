@@ -1316,6 +1316,21 @@ function getDraftTitle(draft) {
     return updatedAt ? `Disimpan ${updatedAt}` : "Draft tersimpan";
 }
 
+function getDraftSearchQuery() {
+    return String(document.getElementById("draftSearchInput")?.value ?? "")
+        .trim()
+        .toLocaleLowerCase("id-ID");
+}
+
+function getDraftSearchText(draft) {
+    return [
+        getDraftTitle(draft),
+        getDraftDetailLine(draft),
+        formatDraftUpdatedAt(draft.updatedAt),
+        getDraftTotalsLine(draft)
+    ].join(" ").toLocaleLowerCase("id-ID");
+}
+
 function renderDraftList() {
     const listEl = document.getElementById("draftListBody");
     if (!listEl) return;
@@ -1335,7 +1350,17 @@ function renderDraftList() {
         return;
     }
 
-    listEl.innerHTML = drafts.map(draft => `
+    const query = getDraftSearchQuery();
+    const visibleDrafts = query
+        ? drafts.filter(draft => getDraftSearchText(draft).includes(query))
+        : drafts;
+
+    if (!visibleDrafts.length) {
+        listEl.innerHTML = `<div class="empty-draft-state">Tidak ada dokumen yang cocok.</div>`;
+        return;
+    }
+
+    listEl.innerHTML = visibleDrafts.map(draft => `
         <div class="draft-item">
             <div class="draft-item-main">
                 <div class="draft-item-title">${escapeHtml(getDraftTitle(draft))}</div>
@@ -1353,6 +1378,8 @@ function renderDraftList() {
 function openDraftModal() {
     const modal = document.getElementById("draftModal");
     if (!modal) return;
+    const searchInput = document.getElementById("draftSearchInput");
+    if (searchInput) searchInput.value = "";
     renderDraftList();
     modal.hidden = false;
     document.body.classList.add("draft-modal-open");
@@ -1523,6 +1550,7 @@ function bindDraftModalEvents() {
 
     document.getElementById("draftModalCloseBtn")?.addEventListener("click", closeDraftModal);
     document.getElementById("draftModalBackdrop")?.addEventListener("click", closeDraftModal);
+    document.getElementById("draftSearchInput")?.addEventListener("input", renderDraftList);
 
     listEl.addEventListener("click", async event => {
         const target = event.target instanceof Element ? event.target : null;
