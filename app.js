@@ -1124,6 +1124,7 @@ function validateStateBeforeSave() {
     ));
 
     if (missingGroups.length) {
+        const firstMissingGroup = missingGroups[0];
         const invalidKeys = missingGroups.flatMap(group => (
             group.keys.filter(key => !isFilledValue(state[key]))
         ));
@@ -1131,7 +1132,7 @@ function validateStateBeforeSave() {
             ok: false,
             invalidKeys,
             focusKey: invalidKeys[0],
-            message: "Lengkapi semua field wajib sebelum Save."
+            message: `Lengkapi field ${firstMissingGroup.label} sebelum Save.`
         };
     }
 
@@ -1141,7 +1142,7 @@ function validateStateBeforeSave() {
             ok: false,
             invalidKeys: [invalidRange.startKey, invalidRange.endKey],
             focusKey: invalidRange.endKey,
-            message: `${invalidRange.label} tidak valid. Tanggal akhir tidak boleh lebih awal dari tanggal mulai.`
+            message: `${invalidRange.label} perlu diperbaiki. Tanggal akhir tidak boleh lebih awal dari tanggal mulai.`
         };
     }
 
