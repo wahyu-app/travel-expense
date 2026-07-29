@@ -989,13 +989,16 @@ function createAutoProjectName() {
 
 function normalizeDraftEntry(entry) {
     const now = new Date().toISOString();
+    const normalizedState = normalizeStoredStateTextSnapshot(entry?.state);
+    const documentName = getDraftTitleParts(normalizedState).join(" | ");
+
     return {
         id: cleanDraftLabel(entry?.id, createDraftId()),
         projectName: cleanDraftLabel(entry?.projectName, "Draft lokal"),
-        documentName: cleanDraftLabel(entry?.documentName, ""),
+        documentName: documentName || cleanDraftLabel(entry?.documentName, ""),
         createdAt: cleanDraftLabel(entry?.createdAt, entry?.updatedAt || now),
         updatedAt: cleanDraftLabel(entry?.updatedAt, entry?.createdAt || now),
-        state: normalizeStoredStateTextSnapshot(entry?.state)
+        state: normalizedState
     };
 }
 
