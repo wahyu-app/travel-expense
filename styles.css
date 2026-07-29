@@ -1621,6 +1621,7 @@ html[data-theme="light"] input[type="date"].form-control::-webkit-calendar-picke
     font-weight: 800;
     letter-spacing: .06em;
     line-height: 1.2;
+    text-transform: uppercase;
 }
 
 .whats-new-feature {
