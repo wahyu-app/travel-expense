@@ -1,5 +1,6 @@
 const STORAGE_KEY = "travel_form_bootstrap_current_v5";
 const DRAFTS_STORAGE_KEY = "travel_form_project_drafts_v1";
+const DRAFT_IDENTITY_SEPARATOR = "\u001F";
 const THEME_KEY = "travel_form_bootstrap_theme_v2";
 const DEFAULT_COMPANY_LOGO = "./assets/img/company-logo.png";
 const LOADING_SCREEN_MIN_MS = 1000;
@@ -1001,6 +1002,64 @@ function getDraftTitleParts(draftState = state) {
     ].map(value => String(value ?? "").trim()).filter(Boolean);
 }
 
+function normalizeDraftIdentityValue(value) {
+    return String(value ?? "")
+        .trim()
+        .replace(/\s+/g, " ")
+        .toLocaleLowerCase("id-ID");
+}
+
+function getDraftIdentityParts(draftState = state) {
+    return [
+        draftState.docDate,
+        formatDisplayText(draftState.destination, DISPLAY_CASE.proper),
+        formatDisplayText(draftState.purpose, DISPLAY_CASE.proper),
+        formatDraftPoLabel(draftState.poNumber),
+        formatDisplayText(draftState.installerName, DISPLAY_CASE.proper)
+    ].map(normalizeDraftIdentityValue);
+}
+
+function getDraftIdentityKey(draftState = state) {
+    const parts = getDraftIdentityParts(draftState);
+    if (!parts.some(Boolean)) return "";
+    return parts.join(DRAFT_IDENTITY_SEPARATOR);
+}
+
+function getDraftEntryIdentityKey(draft) {
+    const identityKey = getDraftIdentityKey(draft?.state || {});
+    const draftId = String(draft?.id ?? "").trim();
+    return identityKey || `id:${draftId || "missing"}`;
+}
+
+function getDraftTimeValue(value) {
+    const time = new Date(value).getTime();
+    return Number.isNaN(time) ? 0 : time;
+}
+
+function compareDraftsByRecency(left, right) {
+    return getDraftTimeValue(right.updatedAt) - getDraftTimeValue(left.updatedAt)
+        || getDraftTimeValue(right.createdAt) - getDraftTimeValue(left.createdAt);
+}
+
+function isDraftNewer(candidate, current) {
+    return compareDraftsByRecency(candidate, current) < 0;
+}
+
+function dedupeDraftEntries(drafts) {
+    const uniqueDrafts = new Map();
+
+    drafts.forEach(draft => {
+        const identityKey = getDraftEntryIdentityKey(draft);
+        const existingDraft = uniqueDrafts.get(identityKey);
+
+        if (!existingDraft || isDraftNewer(draft, existingDraft)) {
+            uniqueDrafts.set(identityKey, draft);
+        }
+    });
+
+    return Array.from(uniqueDrafts.values()).sort(compareDraftsByRecency);
+}
+
 function createAutoDraftTitle(savedAt = new Date()) {
     const parts = getDraftTitleParts();
 
@@ -1051,7 +1110,7 @@ function readDraftEntries() {
             };
         }
 
-        const drafts = parsed.map(normalizeDraftEntry);
+        const drafts = dedupeDraftEntries(parsed.map(normalizeDraftEntry));
         if (JSON.stringify(drafts) !== JSON.stringify(parsed)) {
             writeDraftEntries(drafts);
         }
@@ -1069,7 +1128,7 @@ function readDraftEntries() {
 
 function writeDraftEntries(drafts) {
     try {
-        localStorage.setItem(DRAFTS_STORAGE_KEY, JSON.stringify(drafts));
+        localStorage.setItem(DRAFTS_STORAGE_KEY, JSON.stringify(dedupeDraftEntries(drafts.map(normalizeDraftEntry))));
         return { ok: true };
     } catch (error) {
         console.error("Gagal menyimpan daftar draft.", error);
@@ -1212,16 +1271,21 @@ function saveDraftToCollection() {
     const savedAt = new Date();
     const now = savedAt.toISOString();
     const autoTitle = createAutoDraftTitle(savedAt);
+    const currentIdentityKey = getDraftIdentityKey(state);
+    const existingDraft = drafts.find(draft => getDraftEntryIdentityKey(draft) === currentIdentityKey);
     const nextDraft = {
-        id: createDraftId(),
+        id: existingDraft?.id || createDraftId(),
         projectName: createAutoProjectName(),
         documentName: autoTitle,
-        createdAt: now,
+        createdAt: existingDraft?.createdAt || now,
         updatedAt: now,
         state: clone(state)
     };
 
-    const nextDrafts = [nextDraft, ...drafts];
+    const nextDrafts = [
+        nextDraft,
+        ...drafts.filter(draft => getDraftEntryIdentityKey(draft) !== currentIdentityKey)
+    ];
     const writeResult = writeDraftEntries(nextDrafts);
     if (!writeResult.ok) return writeResult;
 
@@ -1374,9 +1438,7 @@ function renderDraftList() {
         return;
     }
 
-    const drafts = [...result.drafts].sort((left, right) =>
-        new Date(right.updatedAt).getTime() - new Date(left.updatedAt).getTime()
-    );
+    const drafts = [...result.drafts].sort(compareDraftsByRecency);
 
     if (!drafts.length) {
         listEl.innerHTML = `<div class="empty-draft-state">Belum ada dokumen tersimpan.</div>`;
