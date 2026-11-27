@@ -3170,8 +3170,8 @@ function renderPreview() {
     setText(
         "formPanelDesc",
         docType === "realisasi"
-            ? "Masukkan biaya aktual, lalu periksa receipt dari Uang Muka, total expense, dan selisihnya."
-            : "Lengkapi data perjalanan, biaya pengajuan, dan tanda tangan. Total pada tab ini digunakan sebagai receipt pada Realisasi."
+            ? "Biaya aktual perjalanan."
+            : "Data perjalanan, estimasi biaya, dan tanda tangan."
     );
 
     setCompanyBrand(getPreviewInfoDisplayValue(docType, "companyName"), getCompanyLogoSource());
