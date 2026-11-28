@@ -398,7 +398,7 @@ body.preview-hidden .main-grid {
 .app-footer a {
     color: inherit;
     text-decoration: underline;
-    text-underline-offset: 2px;
+    text-underline-offset: .33em;
 }
 
 .mobile-actionbar {
