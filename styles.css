@@ -281,10 +281,8 @@ html[data-theme="light"] .topbar {
 
 .topbar-logo-icon {
     display: block;
-    font-size: 1.2rem;
-    line-height: 1;
-    transform: rotate(45deg);
-    transform-origin: center;
+    width: 1.2rem;
+    height: 1.2rem;
 }
 
 .topbar-copy {
