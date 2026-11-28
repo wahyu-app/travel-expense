@@ -180,6 +180,7 @@ const SUBMISSION_DATE_RANGES = Object.freeze([
         endKey: "realisasiSubmissionEndDate"
     }
 ]);
+const SHOW_WHATS_NEW_ON_STARTUP = false;
 // Add new update items here; matching dates are grouped automatically.
 const WHATS_NEW_FEATURES = Object.freeze([
     {
@@ -1625,6 +1626,7 @@ function closeWhatsNewModal(options = {}) {
 }
 
 function maybeOpenWhatsNewModal() {
+    if (!SHOW_WHATS_NEW_ON_STARTUP) return;
     openWhatsNewModal();
 }
 
