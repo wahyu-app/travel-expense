@@ -401,6 +401,12 @@ body.preview-hidden .main-grid {
     padding: 10px 16px;
 }
 
+.app-footer a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
 .mobile-actionbar {
     display: none;
 }
