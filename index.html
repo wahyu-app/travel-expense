@@ -57,11 +57,24 @@
 </head>
 
 <body class="app-loading">
+    <svg class="app-icon-defs" width="0" height="0" aria-hidden="true" focusable="false">
+        <symbol id="app-airplane" viewBox="106 106 300 300">
+            <path d="M290 175 335 127 C348 114 361 107 376 107 C393 107 405 118 405 135
+                C405 148 399 159 390 170 L336 223 350 361 Q352 373 343 381
+                L331 393 Q320 402 313 391 L271 284 222 331 226 371
+                Q228 382 220 390 L208 402 Q197 411 191 398 L163 351 113 323
+                Q102 317 110 304 L124 291 Q131 284 142 286 L179 290 227 238
+                123 200 Q110 194 117 181 L132 167 Q137 160 149 162 Z" />
+        </symbol>
+    </svg>
+
     <div id="appLoader" class="app-loader" role="status" aria-live="polite" aria-label="Loading application">
         <div class="app-loader-panel">
             <div class="app-loader-brand">
                 <div class="app-loader-logo" aria-hidden="true">
-                    <i class="bi bi-airplane-fill"></i>
+                    <svg class="app-airplane-icon" viewBox="0 0 300 300" fill="currentColor">
+                        <use href="#app-airplane" width="300" height="300" />
+                    </svg>
                 </div>
                 <div class="app-loader-copy">
                     <div class="app-loader-title">Travel Expense</div>
@@ -84,13 +97,8 @@
             <div class="topbar">
                 <div class="topbar-left">
                     <div class="topbar-logo" aria-hidden="true">
-                        <svg class="topbar-logo-icon" viewBox="106 106 300 300" fill="currentColor">
-                            <path d="M290 175 335 127 C348 114 361 107 376 107 C393 107 405 118 405 135
-                                C405 148 399 159 390 170 L336 223 350 361 Q352 373 343 381
-                                L331 393 Q320 402 313 391 L271 284 222 331 226 371
-                                Q228 382 220 390 L208 402 Q197 411 191 398 L163 351 113 323
-                                Q102 317 110 304 L124 291 Q131 284 142 286 L179 290 227 238
-                                123 200 Q110 194 117 181 L132 167 Q137 160 149 162 Z" />
+                        <svg class="app-airplane-icon" viewBox="0 0 300 300" fill="currentColor">
+                            <use href="#app-airplane" width="300" height="300" />
                         </svg>
                     </div>
                     <div class="topbar-copy">
@@ -750,7 +758,9 @@
             <div class="about-modal-head">
                 <div class="about-brand">
                     <div class="about-brand-mark" aria-hidden="true">
-                        <i class="bi bi-airplane-fill"></i>
+                        <svg class="app-airplane-icon" viewBox="0 0 300 300" fill="currentColor">
+                            <use href="#app-airplane" width="300" height="300" />
+                        </svg>
                     </div>
                     <div class="about-brand-copy">
                         <div class="about-modal-title" id="aboutModalTitle">Travel Expense</div>

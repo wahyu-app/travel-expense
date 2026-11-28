@@ -162,12 +162,14 @@ body.app-loading .app-shell {
     flex: 0 0 auto;
 }
 
-.app-loader-logo i {
+.app-icon-defs {
+    position: absolute;
+}
+
+.app-airplane-icon {
     display: block;
-    font-size: 1.2rem;
-    line-height: 1;
-    transform: rotate(45deg);
-    transform-origin: center;
+    width: 1.2rem;
+    height: 1.2rem;
 }
 
 .app-loader-copy {
@@ -277,12 +279,6 @@ html[data-theme="light"] .topbar {
     justify-content: center;
     color: var(--txt);
     flex: 0 0 auto;
-}
-
-.topbar-logo-icon {
-    display: block;
-    width: 1.2rem;
-    height: 1.2rem;
 }
 
 .topbar-copy {
@@ -1520,9 +1516,9 @@ html[data-theme="light"] input[type="date"].form-control::-webkit-calendar-picke
     flex: 0 0 auto;
 }
 
-.about-brand-mark i {
-    font-size: .95rem;
-    transform: rotate(45deg);
+.about-brand-mark .app-airplane-icon {
+    width: .95rem;
+    height: .95rem;
 }
 
 .about-brand-copy {
