@@ -3171,7 +3171,7 @@ function renderPreview() {
     setText(
         "formPanelDesc",
         docType === "realisasi"
-            ? "Biaya aktual perjalanan."
+            ? "Form laporan biaya aktual perjalanan."
             : "Form pengajuan biaya perjalanan."
     );
 
