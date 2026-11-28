@@ -156,13 +156,14 @@ const FIELD_CASE_MODES = Object.freeze({
     checkedBy: DISPLAY_CASE.proper,
     approvedBy: DISPLAY_CASE.proper
 });
+const SUBMISSION_PERIOD_LABEL = "Periode Pengajuan";
 const SAVE_REQUIRED_FIELD_GROUPS = Object.freeze([
     { label: "Perusahaan", keys: ["companyName"] },
     { label: "Tanggal Pengajuan", keys: ["docDate"] },
     { label: "Departemen", keys: ["department"] },
     { label: "Tujuan", keys: ["destination"] },
     { label: "Keperluan", keys: ["purpose"] },
-    { label: "Pengajuan", keys: ["submissionStartDate", "submissionEndDate"] },
+    { label: SUBMISSION_PERIOD_LABEL, keys: ["submissionStartDate", "submissionEndDate"] },
     { label: "Nama Installer", keys: ["installerName"] },
     { label: "Nama Sales", keys: ["salesName"] },
     { label: "Prepared By", keys: ["preparedBy"] },
@@ -171,12 +172,10 @@ const SAVE_REQUIRED_FIELD_GROUPS = Object.freeze([
 ]);
 const SUBMISSION_DATE_RANGES = Object.freeze([
     {
-        label: "Pengajuan",
         startKey: "submissionStartDate",
         endKey: "submissionEndDate"
     },
     {
-        label: "Pengajuan Realisasi",
         startKey: "realisasiSubmissionStartDate",
         endKey: "realisasiSubmissionEndDate"
     }
@@ -1238,7 +1237,7 @@ function validateStateBeforeSave() {
             ok: false,
             invalidKeys: [invalidRange.startKey, invalidRange.endKey],
             focusKey: invalidRange.endKey,
-            message: `Tanggal akhir tidak boleh lebih awal dari tanggal mulai.`
+            message: `Tanggal akhir pada ${SUBMISSION_PERIOD_LABEL} tidak boleh lebih awal dari tanggal mulai.`
         };
     }
 
@@ -3171,7 +3170,7 @@ function renderPreview() {
         "formPanelDesc",
         docType === "realisasi"
             ? "Biaya aktual perjalanan."
-            : "Data perjalanan, estimasi biaya, dan tanda tangan."
+            : "Form pengajuan biaya perjalanan."
     );
 
     setCompanyBrand(getPreviewInfoDisplayValue(docType, "companyName"), getCompanyLogoSource());

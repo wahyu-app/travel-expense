@@ -174,14 +174,14 @@
                 <section class="form-panel">
                     <div class="form-header">
                         <div class="form-title" id="formPanelTitle">Uang Muka Perjalanan</div>
-                        <p class="form-desc" id="formPanelDesc">Data perjalanan, estimasi biaya, dan tanda tangan.</p>
+                        <p class="form-desc" id="formPanelDesc">Form pengajuan biaya perjalanan.</p>
                     </div>
 
                     <div class="tab-content">
                         <div class="tab-pane fade show active" id="pane-ump" role="tabpanel" aria-labelledby="tab-ump">
                             <div class="section-card">
                                 <div class="section-card-title">Informasi Dokumen</div>
-                                <div class="section-card-desc">Data ini tampil pada dokumen Uang Muka.</div>
+                                <div class="section-card-desc">Data perjalanan yang diajukan, termasuk tujuan, keperluan, dan periode.</div>
 
                                 <div class="row g-3">
                                     <div class="col-md-6">
@@ -208,7 +208,7 @@
                                         <input type="text" class="form-control sync-field" data-key="department">
                                     </div>
                                     <div class="col-md-6">
-                                        <label class="form-label">Tujuan</label>
+                                        <label class="form-label">Tujuan (Customer)</label>
                                         <input type="text" class="form-control sync-field" data-key="destination">
                                     </div>
 
@@ -222,7 +222,7 @@
                                     </div>
 
                                     <div class="col-md-6">
-                                        <label class="form-label">Lama Project</label>
+                                        <label class="form-label">Durasi Proyek</label>
                                         <div class="duration-input-group">
                                             <input id="projectDurationCount" type="number" min="1" step="1"
                                                 class="form-control sync-field" data-key="projectDurationCount"
@@ -236,7 +236,7 @@
                                         </div>
                                     </div>
                                     <div class="col-md-6">
-                                        <label class="form-label">Pengajuan</label>
+                                        <label class="form-label">Periode Pengajuan</label>
                                         <div class="submission-range-group">
                                             <input type="date" class="form-control sync-field"
                                                 data-key="submissionStartDate">
@@ -259,6 +259,7 @@
 
                             <div class="section-card cost-section">
                                 <div class="section-card-title">Biaya Perjalanan</div>
+                                <div class="section-card-desc">Estimasi biaya perjalanan yang diajukan.</div>
 
                                 <div class="editor-toolbar">
                                     <div class="editor-toolbar-actions">
@@ -301,18 +302,16 @@
                                 </div>
                             </div>
 
-                            <div class="section-card">
+                            <div class="section-card notes-section">
                                 <div class="section-card-title">Catatan</div>
-                                <div class="section-card-desc">Catatan ini ditampilkan pada preview dan PDF.</div>
 
-                                <label class="form-label">Note</label>
-                                <textarea rows="4" class="form-control sync-field" data-key="noteText"></textarea>
+                                <label class="visually-hidden" for="noteText">Catatan</label>
+                                <textarea id="noteText" rows="4" class="form-control sync-field" data-key="noteText"></textarea>
                             </div>
 
                             <div class="section-card">
                                 <div class="section-card-title">Tanda Tangan</div>
-                                <div class="section-card-desc">Unggah tanda tangan digital dalam format PNG/JPG agar
-                                    tampil pada preview, print, dan PDF.</div>
+                                <div class="section-card-desc">Unggah tanda tangan digital dalam format PNG/JPG.</div>
 
                                 <div class="row g-3">
                                     <div class="col-md-4">
@@ -368,8 +367,7 @@
                             aria-labelledby="tab-realisasi">
                             <div class="section-card">
                                 <div class="section-card-title">Informasi Dokumen</div>
-                                <div class="section-card-desc">Data ini tampil pada dokumen Realisasi. Tanggal Realisasi
-                                    bisa berbeda dari tanggal Uang Muka.</div>
+                                <div class="section-card-desc">Tanggal Realisasi bisa berbeda dari Tanggal Pengajuan.</div>
 
                                 <div class="row g-3">
                                     <div class="col-md-6">
@@ -396,7 +394,7 @@
                                         <input type="text" class="form-control sync-field" data-key="realisasiDepartment">
                                     </div>
                                     <div class="col-md-6">
-                                        <label class="form-label">Tujuan</label>
+                                        <label class="form-label">Tujuan (Customer)</label>
                                         <input type="text" class="form-control sync-field" data-key="realisasiDestination">
                                     </div>
 
@@ -410,7 +408,7 @@
                                     </div>
 
                                     <div class="col-md-6">
-                                        <label class="form-label">Lama Project</label>
+                                        <label class="form-label">Durasi Proyek</label>
                                         <div class="duration-input-group">
                                             <input id="realisasiProjectDurationCount" type="number" min="1" step="1"
                                                 class="form-control sync-field" data-key="realisasiProjectDurationCount"
@@ -424,7 +422,7 @@
                                         </div>
                                     </div>
                                     <div class="col-md-6">
-                                        <label class="form-label">Pengajuan</label>
+                                        <label class="form-label">Periode Pengajuan</label>
                                         <div class="submission-range-group">
                                             <input type="date" class="form-control sync-field"
                                                 data-key="realisasiSubmissionStartDate">
