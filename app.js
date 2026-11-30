@@ -173,6 +173,8 @@ const SAVE_REQUIRED_FIELD_GROUPS = Object.freeze([
     { label: "Checked By", keys: ["checkedBy"] },
     { label: "Approved By", keys: ["approvedBy"] }
 ]);
+const SAVE_REQUIRED_FIELD_KEYS = SAVE_REQUIRED_FIELD_GROUPS.flatMap(group => group.keys);
+const IMPORTED_RECEIPT_DESCRIPTION = "Total Uang Muka (dari PDF)";
 const SUBMISSION_DATE_RANGES = Object.freeze([
     {
         startKey: "submissionStartDate",
@@ -272,7 +274,7 @@ function normalizeStateFieldValue(key, value) {
 }
 
 function normalizeCostFieldValue(field, value) {
-    if (field !== "description") {
+    if (field !== "description" || value === IMPORTED_RECEIPT_DESCRIPTION) {
         return value;
     }
 
@@ -462,13 +464,23 @@ function normalizeCostRows(rows, fallbackRows = [], referenceRows = []) {
         id: typeof row?.id === "string" && row.id
             ? row.id
             : (getCostRowId(referenceRows[index]) || createCostRowId()),
-        ...getComparableCostRow(row)
+        ...getComparableCostRow(row),
+        ...(row?.receiptOnly === true ? { receiptOnly: true } : {})
     }));
+}
+
+function getAdvanceCostsForRealisasi() {
+    return getCosts("ump").filter(row => !row.receiptOnly);
 }
 
 function areCostRowsEqual(leftRows = [], rightRows = []) {
     const normalizeForCompare = rows => (Array.isArray(rows) ? rows : []).map(getComparableCostRow);
     return JSON.stringify(normalizeForCompare(leftRows)) === JSON.stringify(normalizeForCompare(rightRows));
+}
+
+function haveSameCostRows(leftRows, rightRows) {
+    return areCostRowsEqual(leftRows, rightRows)
+        && leftRows.every((row, index) => row.id === rightRows[index].id);
 }
 
 function areCostRowsEqualByIndex(leftRow, rightRow) {
@@ -506,7 +518,7 @@ function isCostRowOrderAligned(currentRows = [], baseRows = []) {
 
 function syncRealisasiCostsFromAdvance(options = {}) {
     const { force = false } = options;
-    const nextBaseCosts = clone(getCosts("ump"));
+    const nextBaseCosts = getAdvanceCostsForRealisasi();
 
     if (force || !state.realisasiManualEdit) {
         state.realisasiBaseCosts = clone(nextBaseCosts);
@@ -516,8 +528,11 @@ function syncRealisasiCostsFromAdvance(options = {}) {
     }
 
     const previousBaseCosts = Array.isArray(state.realisasiBaseCosts)
-        ? clone(state.realisasiBaseCosts)
+        ? state.realisasiBaseCosts
         : [];
+    // Editing the Receipt total must not restore removed or reordered actual expenses.
+    if (state.legacyRealisasiImport && haveSameCostRows(nextBaseCosts, previousBaseCosts)) return false;
+
     const currentRealisasiCosts = clone(getCosts("realisasi"));
     const previousBaseRowMap = createCostRowMap(previousBaseCosts);
     const currentRealisasiRowMap = createCostRowMap(currentRealisasiCosts);
@@ -875,14 +890,15 @@ function applyStoredState(parsed = {}) {
     const legacyCosts = Array.isArray(parsed.costs) ? normalizeCostRows(parsed.costs, defaultCostRows) : null;
     const hasRealisasiBaseCosts = Array.isArray(parsed.realisasiBaseCosts);
     state.advanceCosts = normalizeCostRows(parsed.advanceCosts ?? legacyCosts, defaultCostRows);
+    const syncableAdvanceCosts = getAdvanceCostsForRealisasi();
     state.realisasiBaseCosts = normalizeCostRows(
-        parsed.realisasiBaseCosts ?? state.advanceCosts,
-        state.advanceCosts,
-        state.advanceCosts
+        parsed.realisasiBaseCosts,
+        syncableAdvanceCosts,
+        syncableAdvanceCosts
     );
     state.realisasiCosts = normalizeCostRows(
         parsed.realisasiCosts ?? legacyCosts,
-        state.advanceCosts,
+        syncableAdvanceCosts,
         state.realisasiBaseCosts
     );
     if (!hasRealisasiBaseCosts) {
@@ -900,7 +916,11 @@ function applyStoredState(parsed = {}) {
     if (!state.realisasiDocDateManualEdit && state.docDate) {
         state.realisasiDocDate = state.docDate;
     }
-    syncRealisasiCostsFromAdvance({ force: !state.realisasiManualEdit });
+    const hasAlignedManualCosts = state.realisasiManualEdit && hasRealisasiBaseCosts
+        && Array.isArray(parsed.advanceCosts) && Array.isArray(parsed.realisasiCosts)
+        && haveSameCostRows(syncableAdvanceCosts, state.realisasiBaseCosts);
+    // A complete saved snapshot already accounts for manual changes, including removed rows.
+    if (!hasAlignedManualCosts) syncRealisasiCostsFromAdvance({ force: !state.realisasiManualEdit });
     delete state.costs;
     delete state.receiptRp;
     delete state.receiptUsd;
@@ -1024,8 +1044,9 @@ function getDraftIdentityParts(draftState = state) {
 
 function getDraftIdentityKey(draftState = state) {
     const parts = getDraftIdentityParts(draftState);
-    if (!parts.some(Boolean)) return "";
-    return parts.join(DRAFT_IDENTITY_SEPARATOR);
+    if (parts.some(Boolean)) return parts.join(DRAFT_IDENTITY_SEPARATOR);
+    const importId = draftState.legacyRealisasiImport?.id;
+    return importId ? `legacy-realisasi:${importId}` : "";
 }
 
 function getDraftEntryIdentityKey(draft) {
@@ -1161,10 +1182,11 @@ function isBackupCostValue(value) {
         || (typeof value === "string" && Number.isFinite(toNumber(value)));
 }
 
-function isBackupCostRow(row) {
+function isBackupCostRow(row, allowReceiptOnly) {
     return isBackupRecord(row) && (row.type === "item" || row.type === "sub")
         && typeof row.description === "string" && isBackupCostValue(row.rp) && isBackupCostValue(row.usd)
-        && Object.keys(row).every(key => ["id", "type", "description", "rp", "usd"].includes(key))
+        && Object.keys(row).every(key => ["id", "type", "description", "rp", "usd"].includes(key)
+            || (key === "receiptOnly" && allowReceiptOnly && row.receiptOnly === true))
         && (!Object.hasOwn(row, "id") || typeof row.id === "string");
 }
 
@@ -1215,17 +1237,21 @@ function prepareBackupDraft(entry, index) {
     if (!isBackupDate(entry.createdAt) || !isBackupDate(entry.updatedAt)) {
         reject("tanggal penyimpanan tidak valid");
     }
-    if (!isBackupRecord(entry.state) || !Object.keys(entry.state).length) {
+    return { ...entry, state: preparePortableDraftState(entry.state, reject) };
+}
+
+function preparePortableDraftState(value, reject) {
+    if (!isBackupRecord(value) || !Object.keys(value).length) {
         reject("isi dokumen tidak valid");
     }
 
-    const draftState = { ...entry.state };
+    const draftState = { ...value };
     for (const [key, value] of Object.entries(draftState)) {
         if (Object.hasOwn(BACKUP_COST_LABELS, key)) {
             const label = BACKUP_COST_LABELS[key];
             if (!Array.isArray(value)) reject(`daftar ${label} tidak valid`);
             draftState[key] = value.map((row, rowIndex) => {
-                if (!isBackupCostRow(row)) reject(`baris ${rowIndex + 1} pada ${label} tidak valid`);
+                if (!isBackupCostRow(row, key === "advanceCosts")) reject(`baris ${rowIndex + 1} pada ${label} tidak valid`);
                 return { ...row, rp: row.rp ?? "", usd: row.usd ?? "" };
             });
         } else if (["receiptRp", "receiptUsd", "totalExpenseRp", "totalExpenseUsd"].includes(key)) {
@@ -1241,12 +1267,19 @@ function prepareBackupDraft(entry, index) {
             if (!isBackupRecord(value) || !Object.entries(value).every(([field, manual]) => (
                 typeof manual === "boolean" && REALISASI_INFO_FIELDS.some(pair => pair.baseKey === field)
             ))) reject("pengaturan isian Realisasi tidak valid");
+        } else if (key === "legacyRealisasiImport") {
+            if (!isBackupRecord(value) || Object.keys(value).length !== 2
+                || typeof value.id !== "string" || !value.id.trim()
+                || !Array.isArray(value.missingKeys) || new Set(value.missingKeys).size !== value.missingKeys.length
+                || value.missingKeys.some(field => !SAVE_REQUIRED_FIELD_KEYS.includes(field) || isFilledValue(draftState[field]))) {
+                reject("penanda impor PDF Realisasi lama tidak valid");
+            }
         } else if (!Object.hasOwn(defaultState, key) || typeof value !== typeof defaultState[key]) {
             const label = SAVE_REQUIRED_FIELD_GROUPS.find(group => group.keys.includes(key))?.label || key;
             reject(`format kolom ${label} tidak valid`);
         }
     }
-    return { ...entry, state: draftState };
+    return draftState;
 }
 
 function parseDraftBackup(text) {
@@ -1470,7 +1503,7 @@ function clearRelatedSaveValidationForKey(key) {
 
 function clearSaveValidationState() {
     const keys = new Set([
-        ...SAVE_REQUIRED_FIELD_GROUPS.flatMap(group => group.keys),
+        ...SAVE_REQUIRED_FIELD_KEYS,
         ...SUBMISSION_DATE_RANGES.flatMap(range => [range.startKey, range.endKey])
     ]);
 
@@ -1516,15 +1549,13 @@ function findInvalidSubmissionDateRange() {
 }
 
 function validateStateBeforeSave() {
-    const missingGroups = SAVE_REQUIRED_FIELD_GROUPS.filter(group => (
-        group.keys.some(key => !isFilledValue(state[key]))
-    ));
+    const allowedMissingKeys = new Set(state.legacyRealisasiImport?.missingKeys);
+    const isMissing = key => !isFilledValue(state[key]) && !allowedMissingKeys.has(key);
+    const missingGroups = SAVE_REQUIRED_FIELD_GROUPS.filter(group => group.keys.some(isMissing));
 
     if (missingGroups.length) {
         const firstMissingGroup = missingGroups[0];
-        const invalidKeys = missingGroups.flatMap(group => (
-            group.keys.filter(key => !isFilledValue(state[key]))
-        ));
+        const invalidKeys = missingGroups.flatMap(group => group.keys.filter(isMissing));
         return {
             ok: false,
             invalidKeys,
@@ -1546,7 +1577,7 @@ function validateStateBeforeSave() {
     return { ok: true };
 }
 
-function handleSaveDraftAction() {
+async function handleSaveDraftAction() {
     clearSaveValidationState();
 
     const validation = validateStateBeforeSave();
@@ -1560,20 +1591,57 @@ function handleSaveDraftAction() {
         return;
     }
 
-    const result = saveDraftToCollection();
+    let collection;
+    if (state.legacyRealisasiImport) {
+        if (confirmDialogState.resolve) return;
+        collection = readDraftEntries({ persistNormalization: false });
+        if (!collection.ok) {
+            showToast(collection.message, { type: "error" });
+            return;
+        }
+
+        const { matchingDraft, ownedDraft } = getDraftSaveTargets(collection.drafts);
+        if (matchingDraft && matchingDraft !== ownedDraft) {
+            const formSignature = getSavedStateSignature();
+            const confirmed = await showConfirmDialog({
+                title: "Ganti dokumen tersimpan?",
+                message: "Dokumen dengan identitas yang sama sudah tersimpan. Menggantinya dengan formulir ini akan menghapus rincian lama yang tidak ada di formulir ini.",
+                confirmLabel: "Ganti",
+                tone: "danger"
+            });
+            if (!confirmed) return;
+
+            const latest = readDraftEntries({ persistNormalization: false });
+            if (!latest.ok || latest.raw !== collection.raw || getSavedStateSignature() !== formSignature) {
+                showToast("Formulir atau daftar dokumen berubah. Coba Save lagi.", { type: "warning" });
+                return;
+            }
+        }
+    }
+
+    const result = saveDraftToCollection(collection);
     showToast(result.message, { type: result.ok ? "success" : "error" });
 }
 
-function saveDraftToCollection() {
-    const result = readDraftEntries();
+function getDraftSaveTargets(drafts) {
+    const identityKey = getDraftIdentityKey();
+    const importId = state.legacyRealisasiImport?.id;
+    const matchingDraft = drafts.find(draft => getDraftEntryIdentityKey(draft) === identityKey);
+    const ownedDraft = importId && (matchingDraft?.state.legacyRealisasiImport?.id === importId
+        ? matchingDraft
+        : drafts.find(draft => draft.state.legacyRealisasiImport?.id === importId));
+    return { matchingDraft, ownedDraft };
+}
+
+function saveDraftToCollection(result = readDraftEntries()) {
     if (!result.ok) return result;
 
     const drafts = result.drafts;
     const savedAt = new Date();
     const now = savedAt.toISOString();
     const autoTitle = createAutoDraftTitle(savedAt);
-    const currentIdentityKey = getDraftIdentityKey(state);
-    const existingDraft = drafts.find(draft => getDraftEntryIdentityKey(draft) === currentIdentityKey);
+    const { matchingDraft, ownedDraft } = getDraftSaveTargets(drafts);
+    const existingDraft = ownedDraft || matchingDraft;
     const nextDraft = {
         id: existingDraft?.id || createDraftId(),
         projectName: createAutoProjectName(),
@@ -1585,7 +1653,7 @@ function saveDraftToCollection() {
 
     const nextDrafts = [
         nextDraft,
-        ...drafts.filter(draft => getDraftEntryIdentityKey(draft) !== currentIdentityKey)
+        ...drafts.filter(draft => draft !== matchingDraft && draft !== ownedDraft)
     ];
     const writeResult = writeDraftEntries(nextDrafts);
     if (!writeResult.ok) return writeResult;
@@ -1771,6 +1839,8 @@ function renderDraftList() {
     `).join("");
 }
 
+let draftModalRevision = 0;
+
 function openDraftModal() {
     const modal = document.getElementById("draftModal");
     if (!modal) return;
@@ -1785,6 +1855,7 @@ function openDraftModal() {
 function closeDraftModal() {
     const modal = document.getElementById("draftModal");
     if (!modal) return;
+    draftModalRevision += 1;
     modal.hidden = true;
     document.body.classList.remove("draft-modal-open");
 }
@@ -2033,6 +2104,152 @@ function showConfirmDialog(options = {}) {
     });
 }
 
+function createPdfImportState(imported) {
+    if (imported.source === "snapshot") {
+        const reject = reason => {
+            throw new Error(`Data formulir di dalam PDF tidak valid: ${reason}.`);
+        };
+        const snapshot = preparePortableDraftState(imported.state, reject);
+        const required = ["docDate", "realisasiDocDate", "advanceCosts", "realisasiBaseCosts", "realisasiCosts"];
+        if (required.some(key => !Object.hasOwn(snapshot, key))) {
+            reject("data kedua tab tidak lengkap");
+        }
+        const dateFields = ["docDate", "realisasiDocDate", ...SUBMISSION_DATE_RANGES.flatMap(range => [range.startKey, range.endKey])];
+        for (const key of dateFields) {
+            if (!snapshot[key]) continue;
+            const date = new Date(snapshot[key]);
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(snapshot[key]) || Number.isNaN(date.getTime())
+                || date.toISOString().slice(0, 10) !== snapshot[key]) {
+                reject("tanggal dokumen atau periode pengajuan tidak valid");
+            }
+        }
+        return snapshot;
+    }
+
+    const { fields, date, costs, noteText, names, images, receiptTotals } = imported;
+    const base = { noteText, ...names, ...images, companyLogoUseDefault: false };
+    if (imported.docType === "ump") {
+        return { ...base, ...fields, docDate: date, advanceCosts: costs };
+    }
+
+    const draft = {
+        ...base, companyName: "", approvedBy: names.approvedBy ?? "", ...fields, docDate: date,
+        realisasiDocDate: date, realisasiDocDateManualEdit: true,
+        advanceCosts: hasPrintedReceipt(receiptTotals) ? [{
+            id: createCostRowId(), type: "item", description: IMPORTED_RECEIPT_DESCRIPTION,
+            rp: receiptTotals.rp, usd: receiptTotals.usd, receiptOnly: true
+        }] : [],
+        realisasiBaseCosts: [], realisasiCosts: costs, realisasiManualEdit: true
+    };
+    const unreadableKeys = new Set(imported.unreadableRequiredKeys);
+    draft.legacyRealisasiImport = {
+        id: createDraftId(),
+        missingKeys: SAVE_REQUIRED_FIELD_KEYS.filter(key => !isFilledValue(draft[key]) && !unreadableKeys.has(key))
+    };
+    return draft;
+}
+
+function hasPrintedReceipt(totals) {
+    return !!totals && (totals.rp !== "" || totals.usd !== "");
+}
+
+function getPdfImportConfirmation(imported) {
+    const message = ["Isi formulir aktif akan diganti. Dokumen yang sudah tersimpan tetap ada."];
+    if (imported.source !== "legacy") return message[0];
+
+    const { docType, receiptTotals, fields, images, warnings } = imported;
+    if (docType === "realisasi") {
+        message.push("Informasi yang terbaca juga akan disalin ke Uang Muka. Jika tercetak, Tanggal Realisasi dipakai sebagai Tanggal Pengajuan. Kolom yang tidak tercetak boleh tetap kosong saat Save.");
+        if (hasPrintedReceipt(receiptTotals)) {
+            message.push(`Receipt akan dimasukkan sebagai satu baris "${IMPORTED_RECEIPT_DESCRIPTION}" di Uang Muka. Hapus baris itu jika Anda memasukkan rincian uang muka agar total tidak terhitung dua kali.`);
+        }
+    } else {
+        message.push("PDF lama hanya memulihkan data pada tab yang tercetak.");
+        if (!fields.companyName && images.companyLogo) message.push("Nama perusahaan perlu diisi ulang.");
+    }
+    const signatureCount = [images.preparedSign, images.checkedSign, images.approvedSign].filter(Boolean).length;
+    if (images.companyLogo || signatureCount) {
+        const recovered = [images.companyLogo && "logo perusahaan", signatureCount && `${signatureCount} tanda tangan`].filter(Boolean);
+        message.push(`Gambar dipulihkan: ${recovered.join(" dan ")}. Periksa kembali sebelum digunakan.`);
+    }
+    return [...message, ...warnings].join(" ");
+}
+
+async function loadDraftFromPdf(file, isCurrent, onRead = () => {}) {
+    let imported;
+    let nextState;
+    try {
+        imported = await travelExpensePdf.readFile(file);
+        if (!isCurrent()) return;
+        nextState = createPdfImportState(imported);
+    } catch (error) {
+        if (isCurrent()) showToast(error.message || "PDF tidak bisa dibuka.", { type: "error" });
+        return;
+    } finally {
+        onRead();
+    }
+
+    if (confirmDialogState.resolve) {
+        showToast("Selesaikan konfirmasi yang sedang terbuka, lalu coba lagi.", { type: "warning" });
+        return;
+    }
+
+    const confirmed = await showConfirmDialog({
+        title: "Buka dokumen dari PDF?",
+        message: getPdfImportConfirmation(imported),
+        confirmLabel: "Buka"
+    });
+    if (!confirmed || !isCurrent()) return;
+
+    const previousState = state;
+    try {
+        applyStoredState(nextState);
+    } catch (error) {
+        state = previousState;
+        console.error("Gagal membuka formulir dari PDF.", error);
+        showToast("Data dari PDF tidak bisa dimuat. Formulir tidak berubah.", { type: "error" });
+        return;
+    }
+
+    clearSaveValidationState();
+    fillStaticFields();
+    renderAllCostEditors();
+    activateDocTab(imported.docType === "realisasi" ? "tab-realisasi" : "tab-ump");
+    closeDraftModal();
+    const loadButton = isMobileActionMenuLayout() ? "mobileLoadDraftBtn" : "loadDraftBtn";
+    document.getElementById(loadButton)?.focus();
+    showToast("Dokumen dibuka dari PDF.", { type: "success" });
+}
+
+function bindPdfImportActions(modal) {
+    const button = document.getElementById("loadFromPdfBtn");
+    const input = document.getElementById("loadFromPdfInput");
+    const status = document.getElementById("loadFromPdfStatus");
+    if (!button || !input || !status) return;
+
+    button.addEventListener("click", () => {
+        input.value = "";
+        input.click();
+    });
+    input.addEventListener("change", async () => {
+        const file = input.files?.[0];
+        input.value = "";
+        if (!file || button.disabled || modal.hidden) return;
+
+        const revision = draftModalRevision;
+        const isCurrent = () => !modal.hidden && draftModalRevision === revision;
+        button.disabled = true;
+        status.hidden = false;
+        try {
+            await loadDraftFromPdf(file, isCurrent, () => { status.hidden = true; });
+        } finally {
+            button.disabled = false;
+            status.hidden = true;
+            if (isCurrent()) button.focus();
+        }
+    });
+}
+
 function bindDraftModalEvents() {
     const modal = document.getElementById("draftModal");
     const listEl = document.getElementById("draftListBody");
@@ -2042,6 +2259,7 @@ function bindDraftModalEvents() {
     document.getElementById("draftModalCloseBtn")?.addEventListener("click", closeDraftModal);
     document.getElementById("draftModalBackdrop")?.addEventListener("click", closeDraftModal);
     document.getElementById("draftSearchInput")?.addEventListener("input", renderDraftList);
+    bindPdfImportActions(modal);
 
     listEl.addEventListener("click", async event => {
         const target = event.target instanceof Element ? event.target : null;
@@ -2353,6 +2571,13 @@ function syncRealisasiInfoDefault(changedKey) {
     updateSyncFieldValue(basePair.realisasiKey, state[basePair.realisasiKey]);
 }
 
+function markLegacyImportFieldFilled(key, value) {
+    const legacyImport = state.legacyRealisasiImport;
+    if (legacyImport?.missingKeys.includes(key) && isFilledValue(value)) {
+        legacyImport.missingKeys = legacyImport.missingKeys.filter(missingKey => missingKey !== key);
+    }
+}
+
 function bindStaticFields() {
     document.querySelectorAll(".sync-field").forEach(el => {
         const handleSync = () => {
@@ -2360,6 +2585,7 @@ function bindStaticFields() {
             const normalizedValue = normalizeStateFieldValue(key, el.value);
             setControlValuePreservingSelection(el, normalizedValue);
             state[key] = normalizedValue;
+            markLegacyImportFieldFilled(key, normalizedValue);
             clearRelatedSaveValidationForKey(key);
             syncRealisasiDateDefault(key);
             syncRealisasiInfoDefault(key);
@@ -3173,7 +3399,7 @@ function renderPreviewCosts(docType = getActiveDocType()) {
 
         tr.innerHTML = `
           <td class="no-col">${isItem ? itemNo : ""}</td>
-          <td class="desc-col">${escapeHtml(formatDisplayText(row.description, DISPLAY_CASE.proper))}</td>
+          <td class="desc-col">${escapeHtml(normalizeCostFieldValue("description", row.description))}</td>
           <td class="rp-col">${row.rp === "" ? "" : formatNumber(row.rp)}</td>
           <td class="usd-col">${formatUsd(row.usd)}</td>
         `;
@@ -3827,8 +4053,8 @@ function bindMobileSections() {
     updateMobileSections();
 }
 
-function getPdfFileName() {
-    return getActiveDocType() === "realisasi"
+function getPdfFileName(docType = getActiveDocType()) {
+    return docType === "realisasi"
         ? "realisasi-biaya-perjalanan.pdf"
         : "uang-muka-perjalanan.pdf";
 }
@@ -3964,7 +4190,7 @@ function getVectorPdfData(docType = getActiveDocType()) {
         ],
         costs: activeCosts.map(row => ({
             ...row,
-            description: formatDisplayText(row.description, DISPLAY_CASE.proper)
+            description: normalizeCostFieldValue("description", row.description)
         })),
         activeTotals,
         activeHasUsd,
@@ -4416,7 +4642,7 @@ function drawVectorPdfFooters(pdf) {
 }
 
 async function buildVectorPdfDocument(options = {}) {
-    const { autoPrint = false } = options;
+    const { autoPrint = false, docType = getActiveDocType() } = options;
 
     if (!window.jspdf?.jsPDF) {
         throw new Error("Library PDF belum siap. Pastikan koneksi internet aktif lalu refresh halaman.");
@@ -4424,7 +4650,7 @@ async function buildVectorPdfDocument(options = {}) {
 
     const { jsPDF } = window.jspdf;
     const pdf = new jsPDF("p", "mm", "a4");
-    const data = getVectorPdfData();
+    const data = getVectorPdfData(docType);
     const [companyLogoImage, signatureImages] = await Promise.all([
         getPdfImageInfo(data.companyLogo),
         getVectorPdfSignatureImages(data)
@@ -4466,8 +4692,13 @@ async function downloadPdf(button = document.getElementById("downloadPdfBtn")) {
     const restoreButton = setButtonLoading(button, "Membuat PDF...");
 
     try {
-        const pdf = await buildPdfDocument();
-        pdf.save(getPdfFileName());
+        const docType = getActiveDocType();
+        const snapshot = preparePortableDraftState(normalizeStoredStateTextSnapshot(state), reason => {
+            throw new Error(`Data formulir tidak bisa disertakan dalam PDF: ${reason}.`);
+        });
+        const pdf = await buildPdfDocument({ docType });
+        travelExpensePdf.attachSnapshot(pdf, { docType, state: snapshot });
+        pdf.save(getPdfFileName(docType));
     } catch (error) {
         console.error("Gagal membuat PDF.", error);
         showToast(error.message || "PDF gagal dibuat. Coba lagi setelah data dan gambar selesai dimuat.", {

@@ -1460,15 +1460,23 @@ html[data-theme="light"] input[type="date"].form-control::-webkit-calendar-picke
 }
 
 .draft-search {
-    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
     padding: 12px 14px;
     border-bottom: 1px solid var(--line-soft);
     background: var(--panel);
 }
 
-.draft-search i {
+.draft-search-field {
+    position: relative;
+    min-width: 0;
+}
+
+.draft-search-field > i {
     position: absolute;
-    left: 27px;
+    left: 13px;
     top: 50%;
     color: var(--muted);
     font-size: .9rem;
@@ -1476,7 +1484,7 @@ html[data-theme="light"] input[type="date"].form-control::-webkit-calendar-picke
     pointer-events: none;
 }
 
-.draft-search .form-control {
+.draft-search-field .form-control {
     height: 38px;
     padding-left: 38px;
     border-color: var(--line-soft);
@@ -1485,8 +1493,19 @@ html[data-theme="light"] input[type="date"].form-control::-webkit-calendar-picke
     font-size: var(--fs-ui-sm);
 }
 
-.draft-search .form-control::placeholder {
+.draft-search-field .form-control::placeholder {
     color: var(--muted);
+}
+
+#loadFromPdfBtn {
+    min-height: 38px;
+    white-space: nowrap;
+}
+
+.draft-pdf-status {
+    grid-column: 1 / -1;
+    color: var(--muted);
+    font-size: var(--fs-ui-xs);
 }
 
 .about-modal-head {

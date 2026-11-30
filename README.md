@@ -22,6 +22,7 @@ The app runs fully in the browser and stores drafts in `localStorage`. There is 
 - Upload, preview, and remove prepared, checked, and approved signature images.
 - Print support through the generated PDF view.
 - Vector PDF download through `jsPDF`.
+- Open one Travel Expense PDF as the active form from Load Document.
 - Dark and light mode.
 - Responsive desktop and mobile layout.
 
@@ -50,6 +51,10 @@ Saved data can be lost if the browser cache, site data, or `localStorage` is cle
 
 Use **Backup** and **Restore** before **Print** in the desktop toolbar or in the hamburger menu on mobile. A backup includes saved documents, including company logos and signatures, but excludes the active form and theme. Keep the unencrypted JSON file somewhere private. Restore adds missing documents and keeps the newer version of matching documents.
 
+PDFs created with **Download** include editable data from both tabs, including logos and signatures, even when only one tab is visible on the page. Only share them with people authorized to see both tabs. **Print** does not include this data. **Load from PDF** works locally and does not add a document to the saved collection. Older text-based Travel Expense PDFs can restore printed data and identifiable embedded images; scanned PDFs are not supported.
+
+When you open an older Realization PDF, its document details are also copied to Travel Advance, using the printed Realization date as the Travel Advance date. Required fields that were not printed can stay empty on Save. The printed Receipt is restored as one editable Travel Advance row, not as an actual expense. Remove that row before adding the original advance items to avoid counting the receipt twice. Save is still required before Print or Download, and replacing an existing matching document requires confirmation.
+
 ## How to Use
 
 1. Open `index.html` in a browser.
@@ -68,6 +73,7 @@ Use **Backup** and **Restore** before **Print** in the desktop toolbar or in the
 - `index.html` contains the app structure, forms, preview document, modal, and CDN dependencies.
 - `styles.css` contains the responsive layout, theme styling, document preview styling, and mobile refinements.
 - `app.js` contains state management, draft storage, calculations, preview rendering, signature handling, theme control, and vector PDF generation.
+- `pdf-import.js` reads PDF snapshots and older Travel Expense documents with PDF.js, loaded on demand.
 
 ## Tech Stack
 
@@ -85,6 +91,10 @@ Use **Backup** and **Restore** before **Print** in the desktop toolbar or in the
 No installation is required. Open `index.html` directly in a browser.
 
 The app loads Bootstrap, Bootstrap Icons, and jsPDF from CDN links, so an internet connection is needed when those assets are not already cached by the browser.
+
+## Tests
+
+Run `node --test` for the built-in tests. To include the PDF integration tests, install `jspdf@2.5.1`, `pdfjs-dist@6.5.438`, and `@napi-rs/canvas` in a separate test directory. Set `TRAVEL_PDF_TEST_DEPS` to that directory's `node_modules` path before running the tests. The integration tests generate their own PDFs, including an older version from the repository history.
 
 ## Notes
 
