@@ -16,6 +16,7 @@ The app runs fully in the browser and stores drafts in `localStorage`. There is 
 - Live document preview follows the active tab.
 - Preview can be shown or hidden from the top action menu.
 - Save and load multiple local drafts.
+- Back up saved documents to JSON and restore them without removing other saved documents.
 - Delete saved drafts from the load dialog.
 - Reset form back to the default company, note, and approver values.
 - Upload, preview, and remove prepared, checked, and approved signature images.
@@ -46,6 +47,8 @@ The app stores data only in the user browser:
 - No form data, signatures, or generated documents are sent to a server.
 
 Saved data can be lost if the browser cache, site data, or `localStorage` is cleared.
+
+Use **Backup** and **Restore** at the bottom of the sidebar on desktop or in the hamburger menu on mobile. A backup includes saved documents, including company logos and signatures, but excludes the active form and theme. Keep the unencrypted JSON file somewhere private. Restore adds missing documents and keeps the newer version of matching documents.
 
 ## How to Use
 

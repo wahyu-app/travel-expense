@@ -137,6 +137,17 @@
                         </button>
                     </div>
 
+                    <div class="mobile-backup-actions" role="group" aria-label="Cadangan dokumen">
+                        <button class="ghost-btn mobile-menu-only" type="button" data-backup-action="download">
+                            <i class="bi bi-download" aria-hidden="true"></i>
+                            <span>Backup</span>
+                        </button>
+                        <button class="ghost-btn mobile-menu-only" type="button" data-backup-action="restore">
+                            <i class="bi bi-upload" aria-hidden="true"></i>
+                            <span>Restore</span>
+                        </button>
+                    </div>
+
                     <div class="topbar-action-group topbar-action-group-risk" aria-label="Dokumen baru">
                         <button id="resetBtn" class="ghost-btn" type="button">
                             <i class="bi bi-file-earmark-plus"></i>
@@ -182,6 +193,16 @@
                                 <span class="step-label" data-mobile-label="Realisasi">Realisasi Biaya Perjalanan</span>
                             </div>
                             <span class="step-dot" aria-hidden="true"></span>
+                        </button>
+                    </div>
+                    <div class="sidebar-backup-actions" role="group" aria-label="Cadangan dokumen">
+                        <button class="ghost-btn" type="button" data-backup-action="download">
+                            <i class="bi bi-download" aria-hidden="true"></i>
+                            <span>Backup</span>
+                        </button>
+                        <button class="ghost-btn" type="button" data-backup-action="restore">
+                            <i class="bi bi-upload" aria-hidden="true"></i>
+                            <span>Restore</span>
                         </button>
                     </div>
                 </aside>
@@ -728,6 +749,8 @@
             </footer>
         </div>
     </div>
+
+    <input id="restoreBackupInput" type="file" accept=".json,application/json" aria-label="File backup JSON" hidden>
 
     <div class="draft-modal" id="draftModal" hidden role="dialog" aria-modal="true" aria-labelledby="draftModalTitle">
         <div class="draft-modal-backdrop" id="draftModalBackdrop"></div>

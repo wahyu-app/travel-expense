@@ -1,6 +1,9 @@
 const STORAGE_KEY = "travel_form_bootstrap_current_v5";
 const DRAFTS_STORAGE_KEY = "travel_form_project_drafts_v1";
 const DRAFT_IDENTITY_SEPARATOR = "\u001F";
+const DRAFT_BACKUP_FORMAT = "travel-expense-backup";
+const DRAFT_BACKUP_VERSION = 1;
+const DRAFT_BACKUP_MAX_BYTES = 16 * 1024 * 1024;
 const THEME_KEY = "travel_form_bootstrap_theme_v2";
 const DEFAULT_COMPANY_LOGO = "./assets/img/company-logo.png";
 const LOADING_SCREEN_MIN_MS = 1000;
@@ -1094,11 +1097,11 @@ function normalizeDraftEntry(entry) {
     };
 }
 
-function readDraftEntries() {
+function readDraftEntries({ persistNormalization = true } = {}) {
     try {
         const raw = localStorage.getItem(DRAFTS_STORAGE_KEY);
-        if (!raw) {
-            return { ok: true, drafts: [] };
+        if (raw === null || (persistNormalization && !raw)) {
+            return { ok: true, drafts: [], raw };
         }
 
         const parsed = JSON.parse(raw);
@@ -1109,13 +1112,23 @@ function readDraftEntries() {
                 message: "Daftar draft tersimpan rusak atau tidak sesuai format."
             };
         }
+        if (!persistNormalization) {
+            const invalidIndex = parsed.findIndex(entry => !isBackupRecord(entry) || !isBackupRecord(entry.state));
+            if (invalidIndex !== -1) {
+                return {
+                    ok: false,
+                    drafts: [],
+                    message: `Struktur ${describeBackupDraft(parsed[invalidIndex], invalidIndex)} tidak valid.`
+                };
+            }
+        }
 
         const drafts = dedupeDraftEntries(parsed.map(normalizeDraftEntry));
-        if (JSON.stringify(drafts) !== JSON.stringify(parsed)) {
+        if (persistNormalization && JSON.stringify(drafts) !== JSON.stringify(parsed)) {
             writeDraftEntries(drafts);
         }
 
-        return { ok: true, drafts };
+        return { ok: true, drafts, raw };
     } catch (error) {
         console.error("Gagal membaca daftar draft.", error);
         return {
@@ -1137,6 +1150,294 @@ function writeDraftEntries(drafts) {
             message: "Draft tidak bisa disimpan. Ukuran data terlalu besar atau penyimpanan browser sedang penuh."
         };
     }
+}
+
+function isBackupRecord(value) {
+    return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function isBackupCostValue(value) {
+    return value === null || value === "" || Number.isFinite(value)
+        || (typeof value === "string" && Number.isFinite(toNumber(value)));
+}
+
+function isBackupCostRow(row) {
+    return isBackupRecord(row) && (row.type === "item" || row.type === "sub")
+        && typeof row.description === "string" && isBackupCostValue(row.rp) && isBackupCostValue(row.usd)
+        && Object.keys(row).every(key => ["id", "type", "description", "rp", "usd"].includes(key))
+        && (!Object.hasOwn(row, "id") || typeof row.id === "string");
+}
+
+function normalizeBackupImage(value) {
+    if (value === "") return value;
+    if (typeof value !== "string") return null;
+    if (/^data:image\/[a-z0-9.+-]+;base64,[a-z0-9+/]+={0,2}$/i.test(value)) return value;
+
+    const match = /^data:(?:application\/octet-stream)?;base64,([a-z0-9+/]+={0,2})$/i.exec(value);
+    if (!match || match[1].length % 4 !== 0) return null;
+
+    const base64 = match[1];
+    const header = atob(base64.slice(0, 12));
+    if (header.startsWith("\x89PNG\r\n\x1a\n")) return `data:image/png;base64,${base64}`;
+    if (header.startsWith("\xff\xd8\xff")) return `data:image/jpeg;base64,${base64}`;
+    return null;
+}
+
+function isBackupDate(value) {
+    return typeof value === "string" && Number.isFinite(Date.parse(value));
+}
+
+const BACKUP_IMAGE_LABELS = Object.freeze({
+    companyLogo: "logo perusahaan",
+    preparedSign: "tanda tangan Prepared By",
+    checkedSign: "tanda tangan Checked By",
+    approvedSign: "tanda tangan Approved By"
+});
+
+const BACKUP_COST_LABELS = Object.freeze({
+    advanceCosts: "Biaya Perjalanan",
+    realisasiCosts: "Biaya Realisasi",
+    realisasiBaseCosts: "Data awal Biaya Realisasi",
+    costs: "Biaya lama"
+});
+
+function describeBackupDraft(entry, index) {
+    const name = typeof entry?.documentName === "string" ? entry.documentName.trim().replace(/\s+/g, " ") : "";
+    return name ? `dokumen "${name.length > 80 ? `${name.slice(0, 77)}...` : name}"` : `dokumen #${index + 1}`;
+}
+
+function prepareBackupDraft(entry, index) {
+    const reject = (reason) => { throw new Error(`${describeBackupDraft(entry, index)}: ${reason}.`); };
+    if (!isBackupRecord(entry) || typeof entry.id !== "string" || !entry.id.trim()
+        || typeof entry.projectName !== "string" || typeof entry.documentName !== "string") {
+        reject("identitas dokumen tidak valid");
+    }
+    if (!isBackupDate(entry.createdAt) || !isBackupDate(entry.updatedAt)) {
+        reject("tanggal penyimpanan tidak valid");
+    }
+    if (!isBackupRecord(entry.state) || !Object.keys(entry.state).length) {
+        reject("isi dokumen tidak valid");
+    }
+
+    const draftState = { ...entry.state };
+    for (const [key, value] of Object.entries(draftState)) {
+        if (Object.hasOwn(BACKUP_COST_LABELS, key)) {
+            const label = BACKUP_COST_LABELS[key];
+            if (!Array.isArray(value)) reject(`daftar ${label} tidak valid`);
+            draftState[key] = value.map((row, rowIndex) => {
+                if (!isBackupCostRow(row)) reject(`baris ${rowIndex + 1} pada ${label} tidak valid`);
+                return { ...row, rp: row.rp ?? "", usd: row.usd ?? "" };
+            });
+        } else if (["receiptRp", "receiptUsd", "totalExpenseRp", "totalExpenseUsd"].includes(key)) {
+            if (!isBackupCostValue(value)) reject("nominal ringkasan biaya tidak valid");
+            draftState[key] = value ?? "";
+        } else if (Object.hasOwn(BACKUP_IMAGE_LABELS, key)) {
+            const image = key === "companyLogo" && value === DEFAULT_COMPANY_LOGO ? value : normalizeBackupImage(value);
+            if (image === null) reject(`format ${BACKUP_IMAGE_LABELS[key]} tidak dikenali`);
+            draftState[key] = image;
+        } else if (key === "showRealisasiSummary") {
+            if (typeof value !== "boolean") reject("pengaturan ringkasan realisasi tidak valid");
+        } else if (key === "realisasiInfoManualEdit") {
+            if (!isBackupRecord(value) || !Object.entries(value).every(([field, manual]) => (
+                typeof manual === "boolean" && REALISASI_INFO_FIELDS.some(pair => pair.baseKey === field)
+            ))) reject("pengaturan isian Realisasi tidak valid");
+        } else if (!Object.hasOwn(defaultState, key) || typeof value !== typeof defaultState[key]) {
+            const label = SAVE_REQUIRED_FIELD_GROUPS.find(group => group.keys.includes(key))?.label || key;
+            reject(`format kolom ${label} tidak valid`);
+        }
+    }
+    return { ...entry, state: draftState };
+}
+
+function parseDraftBackup(text) {
+    const backup = JSON.parse(text);
+    if (!isBackupRecord(backup) || backup.format !== DRAFT_BACKUP_FORMAT) {
+        throw new Error("File ini bukan backup Travel Expense.");
+    }
+    if (backup.version !== DRAFT_BACKUP_VERSION) {
+        throw new Error("Versi file backup tidak didukung.");
+    }
+    if (!isBackupDate(backup.exportedAt) || !Array.isArray(backup.drafts)) {
+        throw new Error("File backup berisi data dokumen yang tidak valid.");
+    }
+    try {
+        return backup.drafts.map(prepareBackupDraft).map(normalizeDraftEntry);
+    } catch (error) {
+        throw new Error(`Restore gagal pada ${error.message}`);
+    }
+}
+
+function planDraftRestore(localDrafts, backupDrafts) {
+    const drafts = new Map(localDrafts.map(draft => [getDraftEntryIdentityKey(draft), draft]));
+    const ids = new Set(localDrafts.map(draft => draft.id));
+    const uniqueBackupDrafts = dedupeDraftEntries(backupDrafts);
+    let added = 0;
+    let updated = 0;
+    let skipped = backupDrafts.length - uniqueBackupDrafts.length;
+
+    for (const draft of uniqueBackupDrafts) {
+        const identity = getDraftIdentityKey(draft.state);
+        let id = draft.id;
+        let key = getDraftEntryIdentityKey(draft);
+        let suffix = 0;
+        // Keep a stable ID for repeated restores of old drafts without a document identity.
+        while (!drafts.has(key) && ids.has(id)) {
+            id = identity ? createDraftId() : `${draft.id}_restore_${++suffix}`;
+            if (!identity) key = `id:${id}`;
+        }
+
+        const local = drafts.get(key);
+        if (local && !isDraftNewer(draft, local)) {
+            skipped += 1;
+            continue;
+        }
+        if (local) updated += 1;
+        else added += 1;
+        const merged = { ...draft, id: local?.id || id };
+        ids.add(merged.id);
+        drafts.set(key, merged);
+    }
+
+    return { drafts: Array.from(drafts.values()), added, updated, skipped };
+}
+
+function downloadDraftBackup() {
+    const result = readDraftEntries({ persistNormalization: false });
+    if (!result.ok) {
+        showToast(`Backup gagal. ${result.message}`, { type: "error" });
+        return;
+    }
+    if (!result.drafts.length) {
+        showToast("Belum ada dokumen tersimpan untuk dicadangkan.", { type: "warning" });
+        return;
+    }
+    let drafts;
+    try {
+        drafts = result.drafts.map(prepareBackupDraft);
+    } catch (error) {
+        showToast(`Backup gagal pada ${error.message}`, { type: "error" });
+        return;
+    }
+
+    const now = new Date();
+    const date = [now.getFullYear(), now.getMonth() + 1, now.getDate()]
+        .map((part, index) => String(part).padStart(index === 0 ? 4 : 2, "0")).join("-");
+    const backup = { format: DRAFT_BACKUP_FORMAT, version: DRAFT_BACKUP_VERSION, exportedAt: now.toISOString(), drafts };
+    const file = new Blob([JSON.stringify(backup)], { type: "application/json" });
+    if (file.size > DRAFT_BACKUP_MAX_BYTES) {
+        showToast("Ukuran file backup melebihi 16 MB.", { type: "error" });
+        return;
+    }
+
+    const url = URL.createObjectURL(file);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${DRAFT_BACKUP_FORMAT}-${date}.json`;
+    document.body.appendChild(link);
+    try {
+        link.click();
+    } finally {
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+}
+
+async function restoreDraftBackup(file) {
+    if (file.size > DRAFT_BACKUP_MAX_BYTES) {
+        showToast("Ukuran file backup melebihi 16 MB.", { type: "error" });
+        return;
+    }
+
+    let backupDrafts;
+    try {
+        backupDrafts = parseDraftBackup(await file.text());
+    } catch (error) {
+        const message = error instanceof SyntaxError ? "File backup bukan JSON yang valid." : error.message;
+        showToast(message || "File backup tidak bisa dibaca.", { type: "error" });
+        return;
+    }
+
+    const current = readDraftEntries({ persistNormalization: false });
+    if (!current.ok) {
+        showToast(`Restore dibatalkan. ${current.message}`, { type: "error" });
+        return;
+    }
+    try {
+        current.drafts.forEach(prepareBackupDraft);
+    } catch (error) {
+        showToast(`Restore gagal pada ${error.message}`, { type: "error" });
+        return;
+    }
+    const { drafts, added, updated, skipped } = planDraftRestore(current.drafts, backupDrafts);
+    if (!added && !updated) {
+        showToast("Tidak ada dokumen yang perlu dipulihkan.");
+        return;
+    }
+
+    const summary = `${added} dokumen baru, ${updated} diperbarui, dan ${skipped} dilewati.`;
+    const confirmed = await showConfirmDialog({
+        title: "Pulihkan dokumen?",
+        message: `${summary} Dokumen lain tetap ada.`,
+        confirmLabel: "Pulihkan"
+    });
+    if (!confirmed) return;
+
+    try {
+        if (localStorage.getItem(DRAFTS_STORAGE_KEY) !== current.raw) {
+            showToast("Daftar dokumen berubah. Ulangi Restore.", { type: "warning" });
+            return;
+        }
+    } catch {
+        showToast("Daftar dokumen tidak bisa dibaca. Restore dibatalkan.", { type: "error" });
+        return;
+    }
+
+    const result = writeDraftEntries(drafts);
+    if (!result.ok) {
+        showToast(result.message, { type: "error" });
+        return;
+    }
+    if (document.getElementById("draftModal")?.hidden === false) renderDraftList();
+    showToast(`Restore selesai. ${summary}`, { type: "success" });
+}
+
+function bindDraftBackupActions() {
+    const input = document.getElementById("restoreBackupInput");
+    if (!input) return;
+
+    const restoreButtons = document.querySelectorAll('[data-backup-action="restore"]');
+    let busy = false;
+    let restoreTrigger = null;
+
+    document.querySelectorAll('[data-backup-action="download"]').forEach(button => {
+        button.addEventListener("click", downloadDraftBackup);
+    });
+    restoreButtons.forEach(button => {
+        button.addEventListener("click", () => {
+            if (busy) return;
+            restoreTrigger = button;
+            input.value = "";
+            input.click();
+            if (isMobileActionMenuLayout()) document.getElementById("mobileMenuBtn")?.focus();
+        });
+    });
+    input.addEventListener("change", async () => {
+        const file = input.files?.[0];
+        input.value = "";
+        if (!file || busy) return;
+
+        busy = true;
+        restoreButtons.forEach(button => { button.disabled = true; });
+        try {
+            await restoreDraftBackup(file);
+        } finally {
+            busy = false;
+            restoreButtons.forEach(button => { button.disabled = false; });
+            const focusTarget = isMobileActionMenuLayout() ? document.getElementById("mobileMenuBtn") : restoreTrigger;
+            focusTarget?.focus();
+            restoreTrigger = null;
+        }
+    });
 }
 
 function isFilledValue(value) {
@@ -4243,6 +4544,7 @@ function init() {
     bindConfirmDialogEvents();
     bindCostEditSheetEvents();
     bindDraftModalEvents();
+    bindDraftBackupActions();
     bindAboutModalEvents();
     bindWhatsNewModalEvents();
     setMobileActionMenuOpen(false);
