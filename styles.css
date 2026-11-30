@@ -407,26 +407,14 @@ body.preview-hidden .main-grid {
 }
 
 .sidebar {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
     background: #07090c;
     border-right: 1px solid var(--line);
     padding: 14px 12px;
-    overflow: hidden auto;
+    overflow: hidden;
 }
 
 html[data-theme="light"] .sidebar {
     background: #fbfcfe;
-}
-
-.sidebar-backup-actions {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-    margin-top: auto;
-    padding-top: 12px;
-    border-top: 1px solid var(--line);
 }
 
 .step-list {
@@ -2199,7 +2187,7 @@ html[data-theme="light"] .whats-new-feature-platform-badge {
         border-top: 1px solid var(--line);
     }
 
-    .sidebar-backup-actions {
+    .desktop-backup-actions {
         display: none;
     }
 
@@ -2235,7 +2223,6 @@ html[data-theme="light"] .whats-new-feature-platform-badge {
     }
 
     .sidebar {
-        display: block;
         position: static;
         z-index: auto;
         overflow: visible;

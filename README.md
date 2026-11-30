@@ -48,7 +48,7 @@ The app stores data only in the user browser:
 
 Saved data can be lost if the browser cache, site data, or `localStorage` is cleared.
 
-Use **Backup** and **Restore** at the bottom of the sidebar on desktop or in the hamburger menu on mobile. A backup includes saved documents, including company logos and signatures, but excludes the active form and theme. Keep the unencrypted JSON file somewhere private. Restore adds missing documents and keeps the newer version of matching documents.
+Use **Backup** and **Restore** before **Print** in the desktop toolbar or in the hamburger menu on mobile. A backup includes saved documents, including company logos and signatures, but excludes the active form and theme. Keep the unencrypted JSON file somewhere private. Restore adds missing documents and keeps the newer version of matching documents.
 
 ## How to Use
 
