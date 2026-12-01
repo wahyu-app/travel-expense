@@ -2376,14 +2376,11 @@ function updateThemeToggleButton() {
     const btn = document.getElementById("themeToggleBtn");
     if (!btn) return;
 
-    const nextTheme = document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
-    const mobile = isMobileActionMenuLayout();
-    const icon = nextTheme === "dark" ? "bi-moon-stars-fill" : "bi-sun-fill";
-    const label = mobile
-        ? (nextTheme === "dark" ? "Dark Mode" : "Light Mode")
-        : (nextTheme === "dark" ? "Dark" : "Light");
-
-    btn.innerHTML = `<i class="bi ${icon}"></i><span>${label}</span>`;
+    const isDark = document.documentElement.getAttribute("data-theme") !== "light";
+    const label = isDark ? "Dark" : "Light";
+    btn.querySelector("use").setAttribute("href", isDark ? "#lucide-moon-star" : "#lucide-sun");
+    btn.querySelector(".mobile-theme-icon").className = `bi ${isDark ? "bi-moon-stars-fill" : "bi-sun-fill"} mobile-theme-icon`;
+    btn.querySelector("span").textContent = isMobileActionMenuLayout() ? `${label} Mode` : label;
 }
 
 function initTheme() {
@@ -3870,10 +3867,9 @@ function updatePreviewToggleButton() {
         ? !document.body.classList.contains("mobile-preview-mode")
         : document.body.classList.contains("preview-hidden");
     const label = hidden ? "Show Preview" : "Hide Preview";
-    const icon = hidden ? "bi-layout-sidebar" : "bi-layout-sidebar-inset-reverse";
-
-    button.innerHTML = `<i class="bi ${icon}"></i><span>${label}</span>`;
-    button.setAttribute("aria-label", hidden ? "Show Preview" : "Hide Preview");
+    button.querySelector("use").setAttribute("href", hidden ? "#lucide-panel-right-open" : "#lucide-panel-right");
+    button.querySelector("span").textContent = label;
+    button.setAttribute("aria-label", label);
     updateMobileActionbarState();
 }
 
