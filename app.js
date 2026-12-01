@@ -3404,8 +3404,9 @@ function renderPreviewCosts(docType = getActiveDocType()) {
 }
 
 function isPreviewUnavailable() {
-    return document.body.classList.contains("preview-hidden")
-        || (isMobileActionMenuLayout() && !document.body.classList.contains("mobile-preview-mode"));
+    return isMobileActionMenuLayout()
+        ? !document.body.classList.contains("mobile-preview-mode")
+        : document.body.classList.contains("preview-hidden");
 }
 
 function removePreviewCloneIds(root) {
@@ -3780,7 +3781,8 @@ function activateDocTab(tabId) {
 }
 
 function bindTabsAndSteps() {
-    document.querySelectorAll(".step-btn[role='tab']").forEach(tab => {
+    const tabs = Array.from(document.querySelectorAll(".step-btn[role='tab']"));
+    tabs.forEach((tab, index) => {
         tab.addEventListener("click", () => {
             activateDocTab(tab.id);
         });
@@ -3789,6 +3791,12 @@ function bindTabsAndSteps() {
             if (event.key === "Enter" || event.key === " ") {
                 event.preventDefault();
                 activateDocTab(tab.id);
+            } else if (!isMobileActionMenuLayout() && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
+                event.preventDefault();
+                const direction = event.key === "ArrowLeft" ? -1 : 1;
+                const nextTab = tabs[(index + direction + tabs.length) % tabs.length];
+                activateDocTab(nextTab.id);
+                nextTab.focus();
             }
         });
     });
@@ -3827,7 +3835,12 @@ function bindTopActions() {
         applyTheme(current === "dark" ? "light" : "dark");
     });
 
-    document.getElementById("togglePreviewBtn").addEventListener("click", togglePreviewVisibility);
+    document.getElementById("togglePreviewBtn").addEventListener("click", () => {
+        if (isMobileActionMenuLayout()) return;
+        document.body.classList.toggle("preview-hidden");
+        updatePreviewToggleButton();
+        requestAnimationFrame(updatePreviewLayout);
+    });
 
     document.getElementById("printPdfBtn").addEventListener("click", () => printPdf());
     document.getElementById("downloadPdfBtn").addEventListener("click", () => downloadPdf());
@@ -3837,39 +3850,16 @@ function setMobilePreviewMode(open) {
     const shouldOpen = open && isMobileActionMenuLayout();
     document.body.classList.toggle("mobile-preview-mode", shouldOpen);
 
-    if (shouldOpen) {
-        document.body.classList.remove("preview-hidden");
-    }
-
     window.scrollTo(0, 0);
-    updatePreviewToggleButton();
-    requestAnimationFrame(updatePreviewLayout);
-}
-
-function togglePreviewVisibility() {
-    if (isMobileActionMenuLayout()) {
-        setMobilePreviewMode(!document.body.classList.contains("mobile-preview-mode"));
-        return;
-    }
-
-    document.body.classList.toggle("preview-hidden");
-    document.body.classList.remove("mobile-preview-mode");
-    updatePreviewToggleButton();
+    updateMobileActionbarState();
     requestAnimationFrame(updatePreviewLayout);
 }
 
 function updatePreviewToggleButton() {
     const button = document.getElementById("togglePreviewBtn");
-    if (!button) return;
-
-    const hidden = isMobileActionMenuLayout()
-        ? !document.body.classList.contains("mobile-preview-mode")
-        : document.body.classList.contains("preview-hidden");
-    const label = hidden ? "Show Preview" : "Hide Preview";
+    const hidden = document.body.classList.contains("preview-hidden");
+    button.setAttribute("aria-expanded", String(!hidden));
     button.querySelector("use").setAttribute("href", hidden ? "#lucide-panel-right-open" : "#lucide-panel-right");
-    button.querySelector("span").textContent = label;
-    button.setAttribute("aria-label", label);
-    updateMobileActionbarState();
 }
 
 function isMobileActionMenuLayout() {
@@ -4777,6 +4767,7 @@ function init() {
     bindWhatsNewModalEvents();
     setMobileActionMenuOpen(false);
     updatePreviewToggleButton();
+    updateMobileActionbarState();
     maybeOpenWhatsNewModal();
     window.addEventListener("resize", () => {
         if (!isMobileActionMenuLayout()) {
@@ -4787,7 +4778,7 @@ function init() {
         }
         updateMobileSections();
         updateThemeToggleButton();
-        updatePreviewToggleButton();
+        updateMobileActionbarState();
         updatePreviewLayout();
     });
     completeLoadingScreen();

@@ -211,11 +211,15 @@
 
                 <div id="topbarActions" class="topbar-right">
                     <div class="topbar-action-group" role="group" aria-label="Tampilan">
-                        <button id="togglePreviewBtn" class="ghost-btn" type="button">
+                        <button id="togglePreviewBtn" class="ghost-btn" type="button"
+                            aria-controls="documentPreview" aria-expanded="true">
                             <svg class="nav-icon" aria-hidden="true" focusable="false">
                                 <use href="#lucide-panel-right" />
                             </svg>
-                            <span>Hide Preview</span>
+                            <span class="preview-toggle-label">
+                                <span class="preview-label-hide">Hide Preview</span>
+                                <span class="preview-label-show">Show Preview</span>
+                            </span>
                         </button>
 
                         <button id="themeToggleBtn" class="ghost-btn" type="button">
@@ -305,7 +309,7 @@
             </div>
 
             <div class="main-grid">
-                <aside class="sidebar">
+                <div class="document-tabs">
                     <div class="step-list" role="tablist" aria-label="Navigasi dokumen perjalanan">
                         <button class="step-btn active" id="tab-ump" data-pane-target="#pane-ump"
                             type="button" role="tab" aria-controls="pane-ump" aria-selected="true">
@@ -327,7 +331,7 @@
                             </div>
                         </button>
                     </div>
-                </aside>
+                </div>
 
                 <section class="form-panel">
                     <div class="form-header">
@@ -681,7 +685,7 @@
                     </div>
                 </section>
 
-                <aside class="preview-panel">
+                <aside id="documentPreview" class="preview-panel">
                     <div class="preview-head">
                         <div>
                             <h4>Preview</h4>
