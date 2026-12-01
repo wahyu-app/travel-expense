@@ -111,6 +111,12 @@
             <polyline points="7 10 12 15 17 10" />
             <line x1="12" x2="12" y1="15" y2="3" />
         </symbol>
+        <symbol id="lucide-file-down" viewBox="0 0 24 24">
+            <path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z" />
+            <path d="M14 2v4a2 2 0 0 0 2 2h4" />
+            <path d="M12 18v-6" />
+            <path d="m9 15 3 3 3-3" />
+        </symbol>
         <symbol id="lucide-upload" viewBox="0 0 24 24">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
             <polyline points="17 8 12 3 7 8" />
@@ -130,6 +136,30 @@
             <path d="M14 8H8" />
             <path d="M16 12H8" />
             <path d="M13 16H8" />
+        </symbol>
+        <symbol id="lucide-menu" viewBox="0 0 24 24">
+            <line x1="4" x2="20" y1="12" y2="12" />
+            <line x1="4" x2="20" y1="6" y2="6" />
+            <line x1="4" x2="20" y1="18" y2="18" />
+        </symbol>
+        <symbol id="lucide-x" viewBox="0 0 24 24">
+            <path d="M18 6 6 18" />
+            <path d="m6 6 12 12" />
+        </symbol>
+        <symbol id="lucide-info" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M12 16v-4" />
+            <path d="M12 8h.01" />
+        </symbol>
+        <symbol id="lucide-square-pen" viewBox="0 0 24 24">
+            <path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+            <path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z" />
+        </symbol>
+        <symbol id="lucide-hourglass" viewBox="0 0 24 24">
+            <path d="M5 22h14" />
+            <path d="M5 2h14" />
+            <path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22" />
+            <path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2" />
         </symbol>
     </svg>
 
@@ -174,44 +204,45 @@
 
                 <button id="mobileMenuBtn" class="icon-btn mobile-menu-btn" type="button"
                     aria-label="Buka menu" aria-controls="topbarActions" aria-expanded="false">
-                    <i class="bi bi-list"></i>
+                    <svg class="nav-icon" aria-hidden="true" focusable="false">
+                        <use href="#lucide-menu" />
+                    </svg>
                 </button>
 
                 <div id="topbarActions" class="topbar-right">
                     <div class="topbar-action-group" role="group" aria-label="Tampilan">
                         <button id="togglePreviewBtn" class="ghost-btn" type="button">
-                            <svg class="desktop-nav-icon" aria-hidden="true" focusable="false">
+                            <svg class="nav-icon" aria-hidden="true" focusable="false">
                                 <use href="#lucide-panel-right" />
                             </svg>
                             <span>Hide Preview</span>
                         </button>
 
                         <button id="themeToggleBtn" class="ghost-btn" type="button">
-                            <svg class="desktop-nav-icon" aria-hidden="true" focusable="false">
+                            <svg class="nav-icon" aria-hidden="true" focusable="false">
                                 <use href="#lucide-moon-star" />
                             </svg>
-                            <i class="bi bi-moon-stars-fill mobile-theme-icon" aria-hidden="true"></i>
                             <span>Dark</span>
                         </button>
                     </div>
 
                     <div class="topbar-action-group" role="group" aria-label="Draft">
                         <button id="resetBtn" class="ghost-btn" type="button">
-                            <svg class="desktop-nav-icon" aria-hidden="true" focusable="false">
+                            <svg class="nav-icon" aria-hidden="true" focusable="false">
                                 <use href="#lucide-file-plus" />
                             </svg>
                             <span>New</span>
                         </button>
 
                         <button id="saveDraftBtn" class="ghost-btn" type="button">
-                            <svg class="desktop-nav-icon" aria-hidden="true" focusable="false">
+                            <svg class="nav-icon" aria-hidden="true" focusable="false">
                                 <use href="#lucide-save" />
                             </svg>
                             <span>Save</span>
                         </button>
 
                         <button id="loadDraftBtn" class="ghost-btn" type="button">
-                            <svg class="desktop-nav-icon" aria-hidden="true" focusable="false">
+                            <svg class="nav-icon" aria-hidden="true" focusable="false">
                                 <use href="#lucide-folder-open" />
                             </svg>
                             <span>Load</span>
@@ -220,29 +251,35 @@
 
                     <div class="mobile-backup-actions" role="group" aria-label="Cadangan dokumen">
                         <button class="ghost-btn mobile-menu-only" type="button" data-backup-action="download">
-                            <i class="bi bi-download" aria-hidden="true"></i>
+                            <svg class="nav-icon" aria-hidden="true" focusable="false">
+                                <use href="#lucide-download" />
+                            </svg>
                             <span>Backup</span>
                         </button>
                         <button class="ghost-btn mobile-menu-only" type="button" data-backup-action="restore">
-                            <i class="bi bi-upload" aria-hidden="true"></i>
+                            <svg class="nav-icon" aria-hidden="true" focusable="false">
+                                <use href="#lucide-upload" />
+                            </svg>
                             <span>Restore</span>
                         </button>
                     </div>
 
                     <button id="aboutBtn" class="ghost-btn mobile-menu-only" type="button">
-                        <i class="bi bi-info-circle"></i>
+                        <svg class="nav-icon" aria-hidden="true" focusable="false">
+                            <use href="#lucide-info" />
+                        </svg>
                         <span>About</span>
                     </button>
 
                     <div class="topbar-action-group desktop-backup-actions" role="group" aria-label="Cadangan dokumen">
                         <button class="ghost-btn" type="button" data-backup-action="download">
-                            <svg class="desktop-nav-icon" aria-hidden="true" focusable="false">
+                            <svg class="nav-icon" aria-hidden="true" focusable="false">
                                 <use href="#lucide-download" />
                             </svg>
                             <span>Backup</span>
                         </button>
                         <button class="ghost-btn" type="button" data-backup-action="restore">
-                            <svg class="desktop-nav-icon" aria-hidden="true" focusable="false">
+                            <svg class="nav-icon" aria-hidden="true" focusable="false">
                                 <use href="#lucide-upload" />
                             </svg>
                             <span>Restore</span>
@@ -251,15 +288,15 @@
 
                     <div class="topbar-action-group" role="group" aria-label="Output">
                         <button id="printPdfBtn" class="ghost-btn" type="button">
-                            <svg class="desktop-nav-icon" aria-hidden="true" focusable="false">
+                            <svg class="nav-icon" aria-hidden="true" focusable="false">
                                 <use href="#lucide-printer" />
                             </svg>
                             <span>Print</span>
                         </button>
 
                         <button id="downloadPdfBtn" class="primary-btn" type="button">
-                            <svg class="desktop-nav-icon" aria-hidden="true" focusable="false">
-                                <use href="#lucide-download" />
+                            <svg class="nav-icon" aria-hidden="true" focusable="false">
+                                <use href="#lucide-file-down" />
                             </svg>
                             <span>Download</span>
                         </button>
@@ -273,25 +310,21 @@
                         <button class="step-btn active" id="tab-ump" data-pane-target="#pane-ump"
                             type="button" role="tab" aria-controls="pane-ump" aria-selected="true">
                             <div class="step-left">
-                                <svg class="desktop-nav-icon step-icon" aria-hidden="true" focusable="false">
+                                <svg class="nav-icon step-icon" aria-hidden="true" focusable="false">
                                     <use href="#lucide-plane-takeoff" />
                                 </svg>
-                                <span class="step-no">1</span>
-                                <span class="step-label" data-mobile-label="Uang Muka">Uang Muka Perjalanan</span>
+                                <span class="step-label">Uang Muka<span class="step-label-suffix"> Perjalanan</span></span>
                             </div>
-                            <span class="step-dot" aria-hidden="true"></span>
                         </button>
 
                         <button class="step-btn" id="tab-realisasi" data-pane-target="#pane-realisasi"
                             type="button" role="tab" aria-controls="pane-realisasi" aria-selected="false">
                             <div class="step-left">
-                                <svg class="desktop-nav-icon step-icon" aria-hidden="true" focusable="false">
+                                <svg class="nav-icon step-icon" aria-hidden="true" focusable="false">
                                     <use href="#lucide-receipt-text" />
                                 </svg>
-                                <span class="step-no">2</span>
-                                <span class="step-label" data-mobile-label="Realisasi">Realisasi Biaya Perjalanan</span>
+                                <span class="step-label">Realisasi<span class="step-label-suffix"> Biaya Perjalanan</span></span>
                             </div>
-                            <span class="step-dot" aria-hidden="true"></span>
                         </button>
                     </div>
                 </aside>
@@ -805,27 +838,39 @@
 
             <nav class="mobile-actionbar" aria-label="Aksi utama">
                 <button id="mobilePreviewToggleBtn" class="mobile-actionbar-btn active" type="button">
-                    <i class="bi bi-layout-sidebar"></i>
+                    <svg class="nav-icon" aria-hidden="true" focusable="false">
+                        <use href="#lucide-panel-right-open" />
+                    </svg>
                     <span>Preview</span>
                 </button>
                 <button id="mobileSaveDraftBtn" class="mobile-actionbar-btn" type="button">
-                    <i class="bi bi-floppy"></i>
+                    <svg class="nav-icon" aria-hidden="true" focusable="false">
+                        <use href="#lucide-save" />
+                    </svg>
                     <span>Save</span>
                 </button>
                 <button id="mobileLoadDraftBtn" class="mobile-actionbar-btn" type="button">
-                    <i class="bi bi-folder2-open"></i>
+                    <svg class="nav-icon" aria-hidden="true" focusable="false">
+                        <use href="#lucide-folder-open" />
+                    </svg>
                     <span>Load</span>
                 </button>
                 <button id="mobileResetBtn" class="mobile-actionbar-btn" type="button">
-                    <i class="bi bi-file-earmark-plus"></i>
+                    <svg class="nav-icon" aria-hidden="true" focusable="false">
+                        <use href="#lucide-file-plus" />
+                    </svg>
                     <span>New</span>
                 </button>
                 <button id="mobilePrintPdfBtn" class="mobile-actionbar-btn" type="button">
-                    <i class="bi bi-printer"></i>
+                    <svg class="nav-icon" aria-hidden="true" focusable="false">
+                        <use href="#lucide-printer" />
+                    </svg>
                     <span>Print</span>
                 </button>
                 <button id="mobileDownloadPdfBtn" class="mobile-actionbar-btn" type="button">
-                    <i class="bi bi-file-earmark-pdf"></i>
+                    <svg class="nav-icon" aria-hidden="true" focusable="false">
+                        <use href="#lucide-file-down" />
+                    </svg>
                     <span>PDF</span>
                 </button>
             </nav>

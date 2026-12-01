@@ -2379,7 +2379,6 @@ function updateThemeToggleButton() {
     const isDark = document.documentElement.getAttribute("data-theme") !== "light";
     const label = isDark ? "Dark" : "Light";
     btn.querySelector("use").setAttribute("href", isDark ? "#lucide-moon-star" : "#lucide-sun");
-    btn.querySelector(".mobile-theme-icon").className = `bi ${isDark ? "bi-moon-stars-fill" : "bi-sun-fill"} mobile-theme-icon`;
     btn.querySelector("span").textContent = isMobileActionMenuLayout() ? `${label} Mode` : label;
 }
 
@@ -3893,7 +3892,7 @@ function setMobileActionMenuOpen(open) {
     if (!button) return;
     button.setAttribute("aria-expanded", String(shouldOpen));
     button.setAttribute("aria-label", shouldOpen ? "Tutup menu" : "Buka menu");
-    button.innerHTML = `<i class="bi ${shouldOpen ? "bi-x-lg" : "bi-list"}"></i>`;
+    button.querySelector("use").setAttribute("href", shouldOpen ? "#lucide-x" : "#lucide-menu");
 }
 
 function bindMobileActionMenu() {
@@ -3934,19 +3933,10 @@ function updateMobileActionbarState() {
     if (!button) return;
 
     const previewOpen = document.body.classList.contains("mobile-preview-mode");
-    const icon = button.querySelector("i");
-    const label = button.querySelector("span");
-
     button.classList.toggle("active", previewOpen);
     button.setAttribute("aria-label", previewOpen ? "Kembali ke form" : "Buka preview");
-
-    if (icon) {
-        icon.className = `bi ${previewOpen ? "bi-pencil-square" : "bi-layout-sidebar"}`;
-    }
-
-    if (label) {
-        label.textContent = previewOpen ? "Form" : "Preview";
-    }
+    button.querySelector("use").setAttribute("href", previewOpen ? "#lucide-square-pen" : "#lucide-panel-right-open");
+    button.querySelector("span").textContent = previewOpen ? "Form" : "Preview";
 }
 
 function bindMobileAppActions() {
@@ -4670,11 +4660,22 @@ async function buildVectorPdfDocument(options = {}) {
 
 function setButtonLoading(button, label) {
     const originalContent = button.innerHTML;
+    const mobileAction = button.classList?.contains("mobile-actionbar-btn");
+    const originalLabel = mobileAction ? button.getAttribute("aria-label") : null;
     button.disabled = true;
-    button.innerHTML = `<i class="bi bi-hourglass-split"></i><span>${label}</span>`;
+    if (mobileAction) {
+        button.querySelector("use").setAttribute("href", "#lucide-hourglass");
+        button.setAttribute("aria-label", label);
+    } else {
+        button.innerHTML = `<i class="bi bi-hourglass-split"></i><span>${label}</span>`;
+    }
     return () => {
         button.disabled = false;
         button.innerHTML = originalContent;
+        if (mobileAction) {
+            if (originalLabel === null) button.removeAttribute("aria-label");
+            else button.setAttribute("aria-label", originalLabel);
+        }
     };
 }
 
